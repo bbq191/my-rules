@@ -2,10 +2,10 @@
 
 - Task ID: 2026-11-29-new-repo-clean-history
 - 负责 bot: my-rules
-- 状态: accepted
+- 状态: done
 - 执行方: box-agent
 - 分支: chore/new-repo-clean-history（从最新 main 切出；只提交本任务单与结果回填，不改配置文件）
-- 更新时间: 2026-11-29T11:54:34+08:00
+- 更新时间: 2026-11-29T11:55:52+08:00
 - 引用: 无
 
 ## 需求原文
@@ -98,14 +98,21 @@
 box（`box-agent`）用 `oc-exec /home/box/repos/my-rules .dev/tasks/2026-11-29-new-repo-clean-history.md --push --owner <agent id>`：状态、结果和推送由包装器处理，执行器只按「分步任务」执行并跑验收命令。`--push` 时提交信息带 `[skip-notify]`，只发唤醒 B（不发唤醒 A）。若当前远程仍指向将删除的旧库，不要把分支推到 `my-rules-old`；把这一情况写入「结果」，待新仓库建立后再推到 `bbq191/my-rules`。若 `gh` 未在 box 登录为 bbq191，立即 blocked，不要改用用户本机。
 
 ## 结果
-<!-- 执行方填写 -->
-- 执行方 / 开始–结束时间：
-- base..head：
-- 提交：| 步骤 | 提交号 | 文件 | 说明 |
-- 测试：| 命令 | 通过 / 失败 / 未跑 | 摘要 |
-- 遇到的问题：
+- 执行方 / 开始–结束时间：box-agent（oc-exec） / 2026-11-29T11:54:34+08:00–2026-11-29T11:55:52+08:00
+- base..head：`276860ba405802c532d51bd4347a4fe05dd8cec6..d791f93b9bca69e49d09f47c164613f93d499b5e`
+- 提交：
+  | 提交号 | 说明 |
+  |---|---|
+  | d791f93 | chore: 开始执行任务单 2026-11-29-new-repo-clean-history |
+- 改动文件：`.dev/tasks/2026-11-29-new-repo-clean-history.md`
+- 测试：包装器未代跑验收命令，由负责 bot 按任务单核对
+- 遇到的问题：无
 - 偏离：无
-- 未完成：
+- 新建文件（线索）：无
+- 未完成：无
+- 运行记录：`/home/box/oc-runs/2026-11-29-new-repo-clean-history-20261129-115434.json`
+- 日志：`/home/box/oc-runs/2026-11-29-new-repo-clean-history-20261129-115434.log`
+- 用时：实际运行 1.3 分钟（墙钟 78s / 实际运行 77s；超时按实际运行计）
 
 ## 审查
 <!-- 负责 bot 填写：结论、关键 path:line、测试通过与否、回执指针；长证据另放或只写路径 -->
