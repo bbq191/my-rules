@@ -2,10 +2,10 @@
 
 - Task ID: 2026-11-29-new-repo-clean-history
 - 负责 bot: my-rules
-- 状态: pending
+- 状态: accepted
 - 执行方: box-agent
 - 分支: chore/new-repo-clean-history（从最新 main 切出；只提交本任务单与结果回填，不改配置文件）
-- 更新时间: 2026-11-29T11:23+08:00
+- 更新时间: 2026-11-29T11:54:34+08:00
 - 引用: 无
 
 ## 需求原文
