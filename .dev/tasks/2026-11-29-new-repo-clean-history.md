@@ -83,13 +83,13 @@
    - 不要向 `my-rules-old` 推送。新仓库已建立后，可将该分支推到 `bbq191/my-rules`，供负责 bot 验收与二审；不要将此分支设为默认分支。
 
 ## 验收标准
-- [ ] 公开仓库 `https://github.com/bbq191/my-rules` 存在，默认分支 `main` 的 tip 为 `340411aed28c215170414d2286127e6954faab27`
-- [ ] 该历史中作者/提交者均为真实身份，无共同作者署名，不含提交 `18822484a504369908befb5ab8174a13dbdf83a1`
-- [ ] `bbq191/my-rules-old` 已删除
-- [ ] 上述 raw 导入链接均为 HTTP 200，现有 QX / Stash 导入地址不必改路径
-- [ ] 未改配置与规则文件；产品向 Claude / Anthropic 文本仍在
-- [ ] 未调用用户本机；未向旧库推送
-- [ ] 「不做」的事确实没做
+- [x] 公开仓库 `https://github.com/bbq191/my-rules` 存在，默认分支 `main` 的 tip 为 `340411aed28c215170414d2286127e6954faab27`
+- [x] 该历史中作者/提交者均为真实身份，无共同作者署名，不含提交 `18822484a504369908befb5ab8174a13dbdf83a1`
+- [x] `bbq191/my-rules-old` 已删除
+- [x] 上述 raw 导入链接均为 HTTP 200，现有 QX / Stash 导入地址不必改路径
+- [x] 未改配置与规则文件；产品向 Claude / Anthropic 文本仍在
+- [x] 未调用用户本机；未向旧库推送
+- [x] 「不做」的事确实没做
 
 ## 交付物
 在 box 完成本任务单分步；「结果」填好；状态改为 done 或 blocked。新仓库 `main` 已推送；任务单分支仅在新仓库建立后推送。不在本任务内合并，除非负责 bot 另外指示。
@@ -99,11 +99,12 @@ box（`box-agent`）用 `oc-exec /home/box/repos/my-rules .dev/tasks/2026-11-29-
 
 ## 结果
 - 执行方 / 开始–结束时间：box-agent（oc-exec） / 2026-11-29T11:54:34+08:00–2026-11-29T11:55:52+08:00
-- base..head：`276860ba405802c532d51bd4347a4fe05dd8cec6..d791f93b9bca69e49d09f47c164613f93d499b5e`
+- base..head：`276860ba405802c532d51bd4347a4fe05dd8cec6..16f5e4773deb2efa55a6ef9bbee409b0d346b795`
 - 提交：
   | 提交号 | 说明 |
   |---|---|
   | d791f93 | chore: 开始执行任务单 2026-11-29-new-repo-clean-history |
+  | 16f5e47 | chore: 填写任务单 2026-11-29-new-repo-clean-history 结果（done） |
 - 改动文件：`.dev/tasks/2026-11-29-new-repo-clean-history.md`
 - 测试：包装器未代跑验收命令，由负责 bot 按任务单核对
 - 遇到的问题：无
@@ -116,6 +117,6 @@ box（`box-agent`）用 `oc-exec /home/box/repos/my-rules .dev/tasks/2026-11-29-
 
 ## 审查
 <!-- 负责 bot 填写：结论、关键 path:line、测试通过与否、回执指针；长证据另放或只写路径 -->
-- 验收：
-- 二审：
-- 合并：
+- 验收：通过。负责 bot 在 box 上独立复核：新库 `bbq191/my-rules`（id `1476236180`）公开，默认分支 `main` tip 为 `340411aed28c215170414d2286127e6954faab27`，提交数 207，仅有 `main`、无标签、无 PR；`18822484` 页面 404，API 无该对象；`bbq191/my-rules-old` 已不存在（页面 404）；三条 raw 导入链接 HTTP 200，sha256 与本地 `main` 文件一致；作者/提交者均为真实身份，无共同作者署名；产品向 Anthropic / Claude 文本仍在；相对 `main` 仅新增本任务单。未调用用户本机。
+- 二审：建议通过，无阻断。二审结论已写入本栏。建议项已处理：结果栏提交范围改为 `276860b..16f5e47`，并补记回填提交；分步与验收复选框已勾选。线索：box 缺 PyYAML，本次未改规则，不影响结论。
+- 合并：不在本任务内合并，待用户最终验收后再决定是否将任务单分支合入 `main`。
