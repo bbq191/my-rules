@@ -13,8 +13,10 @@ sniffer:
       override-destination: true
     TLS:
       ports: [443, 8443]
+      override-destination: true
     QUIC:
       ports: [443, 8443]
+      override-destination: true
   force-domain:
     - "+.v2ex.com"
   skip-domain:
@@ -338,6 +340,8 @@ rules:
   # DeepSeek 是国内直连 API，必须在 ai_domain 之前抢先直连，
   # 否则被 category-ai-!cn 命中后绕道境外，又慢又不稳定
   - DOMAIN-SUFFIX,deepseek.com,国内
+  # AI 域名走 QUIC 时，若不覆盖目标会按 IP 误匹配；拒绝其 UDP/443，让客户端回退 TCP
+  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,ai_domain)),REJECT
   - RULE-SET,ai_domain,AI
   - RULE-SET,tiktok_domain,TikTok
   - RULE-SET,github_domain,Github

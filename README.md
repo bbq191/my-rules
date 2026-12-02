@@ -231,7 +231,7 @@ QX 的 `[filter_local]` 永远先于 `[filter_remote]` 匹配，所以两段的�
 | AI 组不含香港 | OpenAI / Claude / Gemini 均不对香港开放 |
 | QX 屏蔽 HTTPDNS，Stash / mihomo 不做 | QX 无嗅探，App 用 HTTPDNS 直连 IP 会绕过域名分流与 MitM；Stash / mihomo 开了 sniffer，能从 TLS SNI 还原域名 |
 | QX `udp_drop_list = 443` | 丢弃 QUIC，让 YouTube 等回落 TCP，MitM 去广告才生效；按端口全局生效，国内直连的 HTTP/3 也会回落 TCP |
-| Stash 按域名丢弃 QUIC | 只对 googlevideo.com / youtubei.googleapis.com / bilibili.com 的 UDP 443 REJECT，避免全局丢弃误伤国内 HTTP/3 与游戏 |
+| Stash 按域名丢弃 QUIC | 只对需要 MitM 的 googlevideo.com / youtubei.googleapis.com / bilibili.com 丢 UDP 443、避免全局丢弃误伤国内 HTTP/3 与游戏；另对 `ai_domain` 的 UDP 443 使用 `REJECT`（与 mihomo 相同），促使回退 TCP，且 TLS/QUIC 嗅探开启 `override-destination`，以免嗅探到域名后仍按 IP 匹配 |
 | QX 去广告用 R-Store 合集，并排除 GitHub / Google 的 MitM | 合集约 650 个 App 每日更新；它对 GitHub 只改 Accept-Language、对 www.google.com 只拦 /ads，不值得解密这两类流量 |
 | QX 国内 IP 用 `GEOIP,CN` 而非 ChinaIPs.list | ChinaIPs.list 约 1.9 万条（其中 5600 条 IPv6 在 `no-ipv6` 下无用），iOS 网络扩展内存有限；GEOIP 准确度靠换 GeoLite2 库补 |
 | 加密 DNS（阿里 / 腾讯 DoH，IP 直连） | 防运营商 DNS 劫持；用 IP 写法无需引导解析，mihomo `respect-rules` 下也不会循环 |
