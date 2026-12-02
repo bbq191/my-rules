@@ -109,4 +109,4 @@ box（`box-agent`）用 `oc-exec /home/box/repos/my-rules .dev/tasks/2026-12-02-
 ## 审查
 - 验收：通过（2026-12-02）。`stash/my.yml` 中 `sniff.TLS`、`sniff.QUIC`（约 14–19 行）已加 `override-destination: true`，端口仍为 `[443, 8443]`，未改 HTTP 或其他 sniffer 项。`DOMAIN-SUFFIX,deepseek.com,国内` 之后、`RULE-SET,ai_domain,AI` 之前（约 342–345 行）插入对该规则集 UDP/443 的 `REJECT`（不是 `REJECT-DROP`，也不是全局拒绝）。`scripts/check_sync.py` 的 `STASH_ONLY_RULES` 已改为只覆盖 googlevideo.com / youtubei.googleapis.com / bilibili.com 三条，注释写明 ai_domain 那条与 mihomo 共有。`README.md` 设计决策表已同步。核对：`/home/box/venv-yaml/bin/python scripts/check_sync.py /home/box/repos/dotfiles/system/etc/mihomo/config.template.yaml` 退出码 0；`yaml.safe_load` 校验 `stash/my.yml` 通过；未改 `quantumultx/`。已去掉结果栏中不应入库的执行说明字段。执行时 `--push` 因 Git 凭据未注入失败，由负责 bot 首次推送到远端分支，不是再次改写代码。
 - 二审：待独立复核。
-- 合并：未合并。是否合入 `main` 待用户决定；真机是否不再按 IP 误匹配，亦待最终验收。
+- 合并：已合并 `ab859c9132030a7efadc691a7996f4b9ceee2427`，待最终验收。未标 verified。
