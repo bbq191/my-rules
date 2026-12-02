@@ -2,10 +2,10 @@
 
 - Task ID: 2026-12-02-stash-ai-quic-sync
 - 负责 bot: my-rules
-- 状态: accepted
+- 状态: done
 - 执行方: box-agent
 - 分支: fix/stash-ai-quic-sync（从最新 origin/main 切出）
-- 更新时间: 2026-12-02T16:15:34+08:00
+- 更新时间: 2026-12-02T16:16:08+08:00
 - 引用: 无
 
 ## 需求原文
@@ -89,14 +89,23 @@
 box（`box-agent`）用 `oc-exec /home/box/repos/my-rules .dev/tasks/2026-12-02-stash-ai-quic-sync.md --push`：状态、结果和推送由包装器处理，执行器只按「分步任务」改代码并跑验收命令。`--push` 时提交信息带 `[skip-notify]`，只发唤醒 B（不发唤醒 A）。不要标 verified，不要合并。从最新 `origin/main` 切出 `fix/stash-ai-quic-sync`，不要信可能过期的本地 main。
 
 ## 结果
-<!-- 执行方填写 -->
-- 执行方 / 开始–结束时间：
-- base..head：
-- 提交：| 步骤 | 提交号 | 文件 | 说明 |
-- 测试：| 命令 | 通过 / 失败 / 未跑 | 摘要 |
-- 遇到的问题：
+- 执行方 / 开始–结束时间：box-agent（oc-exec） / 2026-12-02T16:15:34+08:00–2026-12-02T16:16:08+08:00
+- base..head：`c92981b06684aea56fda7965de7d843a0abffa0c..8e8244265f50ddfebb451b41a7c6230b0d7948ac`
+- 提交：
+  | 提交号 | 说明 |
+  |---|---|
+  | f77648a | chore: 开始执行任务单 2026-12-02-stash-ai-quic-sync [skip-notify] |
+  | 8e82442 | fix(stash): AI 域名 QUIC 覆盖目标并回退 TCP [skip-notify] |
+- 改动文件：`.dev/tasks/2026-12-02-stash-ai-quic-sync.md`,`README.md` `scripts/check_sync.py`,`stash/my.yml`
+- 测试：包装器未代跑验收命令，由负责 bot 按任务单核对
+- 遇到的问题：无
 - 偏离：无
-- 未完成：
+- 新建文件（线索）：无
+- 未完成：无
+- 运行记录：`/home/box/oc-runs/2026-12-02-stash-ai-quic-sync-20261202-161534.json`
+- 日志：`/home/box/oc-runs/2026-12-02-stash-ai-quic-sync-20261202-161534.log`
+- 模型：`opencode-go/deepseek-v4.1-flash`
+- 用时：实际运行 0.6 分钟（墙钟 34s / 实际运行 34s；超时按实际运行计）
 
 ## 审查
 <!-- 负责 bot 填写：结论、关键 path:line、测试通过与否；不要写工具名；不要提交回执文件；长证据放到 ikate 或只写路径 -->
