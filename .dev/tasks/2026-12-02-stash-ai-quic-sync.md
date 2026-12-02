@@ -2,10 +2,10 @@
 
 - Task ID: 2026-12-02-stash-ai-quic-sync
 - 负责 bot: my-rules
-- 状态: pending
+- 状态: accepted
 - 执行方: box-agent
 - 分支: fix/stash-ai-quic-sync（从最新 origin/main 切出）
-- 更新时间: 2026-12-02T16:12+08:00
+- 更新时间: 2026-12-02T16:15:34+08:00
 - 引用: 无
 
 ## 需求原文
