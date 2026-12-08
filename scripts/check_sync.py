@@ -104,11 +104,7 @@ def main():
             diffs.append(f"[策略组] 仅 mihomo 有：{name}")
             continue
         a, b = mg[name], sg[name]
-        keys = ("type", "proxies", "filter", "include-all", "exclude-type", "interval", "tolerance", "lazy", "icon")
-        # select 组手动选节点，不参与测速；桌面模板里残留的测速参数不算差异
-        if a.get("type") == b.get("type") == "select":
-            keys = tuple(k for k in keys if k not in ("interval", "tolerance", "lazy"))
-        for key in keys:
+        for key in ("type", "proxies", "filter", "include-all", "exclude-type", "interval", "tolerance", "lazy", "icon"):
             if a.get(key) != b.get(key):
                 diffs.append(f"[策略组] {name}.{key} 不一致\n    mihomo: {a.get(key)}\n    stash : {b.get(key)}")
 
