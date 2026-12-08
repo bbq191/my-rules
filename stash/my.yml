@@ -144,55 +144,40 @@ proxy-groups:
     proxies: [REJECT, DIRECT]
     icon: "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/Adblock.png"
 
-  # 区域节点组（按延迟自动选优，容差 50ms 防止频繁切换）
+  # 区域节点组（手动选择节点；「自动选择」仍按延迟选优）
   - name: 香港
-    type: url-test
+    type: select
     include-all: true
     exclude-type: direct
     filter: '(?i)^(?!.*(?:失联|自动|最优|网站|地址|剩余|过期|时间|有效|官网|到期|expire|traffic)).*(?:🇭🇰|香港|\bhk(?![a-z])|hong ?kong)'
-    interval: 600
-    tolerance: 50
-    lazy: true
     icon: "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/Hong_Kong.png"
 
   - name: 台湾
-    type: url-test
+    type: select
     include-all: true
     exclude-type: direct
     filter: '(?i)^(?!.*(?:失联|自动|最优|网站|地址|剩余|过期|时间|有效|官网|到期|expire|traffic)).*(?:🇹🇼|台湾|\btw(?![a-z])|taiwan)'
-    interval: 600
-    tolerance: 50
-    lazy: true
     icon: "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/Taiwan_Province.png"
 
   - name: 日本
-    type: url-test
+    type: select
     include-all: true
     exclude-type: direct
     filter: '(?i)^(?!.*(?:失联|自动|最优|网站|地址|剩余|过期|时间|有效|官网|到期|expire|traffic)).*(?:🇯🇵|日本|\bjp(?![a-z])|japan)'
-    interval: 600
-    tolerance: 50
-    lazy: true
     icon: "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/Japan.png"
 
   - name: 美国
-    type: url-test
+    type: select
     include-all: true
     exclude-type: direct
     filter: '(?i)^(?!.*(?:失联|自动|最优|网站|地址|剩余|过期|时间|有效|官网|到期|expire|traffic)).*(?:🇺🇸|美国|\bus(?![a-z])|\busa(?![a-z])|united ?states)'
-    interval: 600
-    tolerance: 50
-    lazy: true
     icon: "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/USA.png"
 
   - name: 新加坡
-    type: url-test
+    type: select
     include-all: true
     exclude-type: direct
     filter: '(?i)^(?!.*(?:失联|自动|最优|网站|地址|剩余|过期|时间|有效|官网|到期|expire|traffic)).*(?:🇸🇬|新加坡|狮城|\bsg(?![a-z])|singapore)'
-    interval: 600
-    tolerance: 50
-    lazy: true
     icon: "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/Singapore.png"
 
   - name: 其它地区
@@ -325,6 +310,8 @@ rules:
   # - DOMAIN-SUFFIX,your-corp-domain.com,国内
 
   # 游戏：国际服 / 国内服
+  # 部分游戏联机端口直接进 Games
+  - DST-PORT,6112,Games
   - DOMAIN-SUFFIX,gryphline.com,Games
   - DOMAIN-SUFFIX,astral-vector.com,国内
 

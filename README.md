@@ -173,7 +173,7 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/stash/override/jd-splash-
 
 ## 策略组
 
-三套配置（QX、Stash、mihomo）的策略组一致。地区组与「自动选择」按延迟自动选优（QX `url-latency-benchmark`，Stash / mihomo `url-test`，每 600 秒测一次，容差 50ms 防止频繁切换），其余为手动选择（QX `static`，Stash / mihomo `select`）。
+三套配置（QX、Stash、mihomo）的策略组一致。香港 / 台湾 / 日本 / 美国 / 新加坡五地区手动选择节点（QX `static`，Stash / mihomo `select`），其余功能组也为手动选择；仅「自动选择」按延迟选优（QX `url-latency-benchmark`，Stash / mihomo `url-test`，每 600 秒测一次，容差 50ms 防止频繁切换）。
 
 | 分组 | 策略组 | 候选 | 说明 |
 |---|---|---|---|
@@ -222,12 +222,12 @@ QX 的 `[filter_local]` 永远先于 `[filter_remote]` 匹配，所以两段的�
 |---|---|
 | 广告拦截排在厂商规则之前 | geosite google 与 blackmatrix7 Google.list 都包含 doubleclick 等广告域名，放在后面会被 Google 组先接走 |
 | DeepSeek 抢先直连 | category-ai-!cn 包含 deepseek.com，国内 API 绕境外又慢又不稳 |
-| 国内游戏先直连、Games 组带 DIRECT | category-games 含 mihoyo、4399、网易等国内域名；`@cn` 子集只有 Steam 国区等 36 条，其余靠 DIRECT 选项兜底 |
+| 国内游戏先直连、Games 组带 DIRECT | category-games 含 mihoyo、4399、网易等国内域名；`@cn` 子集只有 Steam 国区等 36 条，其余靠 DIRECT 选项兜底。另加 `DST-PORT,6112,Games`（部分游戏联机端口）；QX 无端口规则，不同步 6112 |
 | AI 组合并三份列表（QX） | 单独的 Anthropic.list 只有 3 条，加 OpenAI 与 Gemini 才接近 mihomo 的 category-ai-!cn |
 | QX 广告用 AdvertisingLite | 全量版 28 万条，iOS 启动与内存开销明显；Lite 约 3.8 万条，牺牲长尾域名 |
 | QX `fallback_udp_policy=direct` | 默认 reject 会丢弃命中不支持 UDP 节点的流量，游戏与语音不可用；代价是同一目标 TCP / UDP 源地址不同 |
 | 订阅 `proxy: DIRECT`（Stash） | 订阅更新不经代理，代理失效时仍能刷新 |
-| 区域组用 url-test，容差 50ms | 节点失效自动切走；容差防止延迟接近的节点来回切换导致出口 IP 频繁变化。AI 若频繁要求重新验证，在「全部节点」里固定一个 |
+| 五地区组手动选择 | 香港 / 台湾 / 日本 / 美国 / 新加坡由 `select`（QX `static`）手动指定，避免节点延迟接近时来回切换导致出口 IP 频繁变化；节点失效不会自动切走，需在面板里改选。仅「自动选择」用 `url-test` / `url-latency-benchmark`（600 秒 / 容差 50ms），AI 若频繁要求重新验证，在「全部节点」里固定一个 |
 | AI 组不含香港 | OpenAI / Claude / Gemini 均不对香港开放 |
 | QX 屏蔽 HTTPDNS，Stash / mihomo 不做 | QX 无嗅探，App 用 HTTPDNS 直连 IP 会绕过域名分流与 MitM；Stash / mihomo 开了 sniffer，能从 TLS SNI 还原域名 |
 | QX `udp_drop_list = 443` | 丢弃 QUIC，让 YouTube 等回落 TCP，MitM 去广告才生效；按端口全局生效，国内直连的 HTTP/3 也会回落 TCP |

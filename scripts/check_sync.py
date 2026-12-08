@@ -42,6 +42,9 @@ STASH_ONLY_RULES = (
 )
 # QX 没有的 Stash 策略组（QX 广告直接 reject，没有「其它地区」）
 STASH_ONLY_GROUPS = {"其它地区", "Advertising"}
+# 桌面 mihomo 专属、不期望同步到 Stash 的策略组（两侧都不报「仅某某有」）。
+# 个人救急仅桌面 mihomo + 本机 rbw 渲染，公开仓库不同步。
+MIHOMO_ONLY_GROUPS = {"个人救急"}
 QX_TYPES = {"static": "select", "url-latency-benchmark": "url-test"}
 
 
@@ -92,6 +95,8 @@ def main():
     # 1. 策略组
     mg, sg = groups(m), groups(s)
     for name in sorted(set(mg) | set(sg)):
+        if name in MIHOMO_ONLY_GROUPS:
+            continue
         if name not in mg:
             diffs.append(f"[策略组] 仅 Stash 有：{name}")
             continue
@@ -99,7 +104,11 @@ def main():
             diffs.append(f"[策略组] 仅 mihomo 有：{name}")
             continue
         a, b = mg[name], sg[name]
-        for key in ("type", "proxies", "filter", "include-all", "exclude-type", "interval", "tolerance", "lazy", "icon"):
+        keys = ("type", "proxies", "filter", "include-all", "exclude-type", "interval", "tolerance", "lazy", "icon")
+        # select 组手动选节点，不参与测速；桌面模板里残留的测速参数不算差异
+        if a.get("type") == b.get("type") == "select":
+            keys = tuple(k for k in keys if k not in ("interval", "tolerance", "lazy"))
+        for key in keys:
             if a.get(key) != b.get(key):
                 diffs.append(f"[策略组] {name}.{key} 不一致\n    mihomo: {a.get(key)}\n    stash : {b.get(key)}")
 
