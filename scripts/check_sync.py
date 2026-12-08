@@ -95,7 +95,8 @@ def main():
     # 1. 策略组
     mg, sg = groups(m), groups(s)
     for name in sorted(set(mg) | set(sg)):
-        if name in MIHOMO_ONLY_GROUPS:
+        if name in MIHOMO_ONLY_GROUPS and name not in sg:
+            # 仅桌面有：合规，跳过。若误入 Stash 公开配置则继续往下比对并报错。
             continue
         if name not in mg:
             diffs.append(f"[策略组] 仅 Stash 有：{name}")

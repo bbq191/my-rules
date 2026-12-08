@@ -195,7 +195,7 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/stash/override/jd-splash-
 ### Stash
 
 ```
-本地例外（工作域名、游戏国内服、.local）
+本地例外（工作域名、游戏国内服、.local；DST-PORT 6112→Games 亦在此前）
 → 私有网络 IP / 域名 → DIRECT
 → 广告 → Advertising（默认 REJECT，可切 DIRECT 排障）
 → deepseek.com → 国内
