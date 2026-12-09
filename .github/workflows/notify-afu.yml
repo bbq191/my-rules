@@ -1,3 +1,4 @@
+# 注意：任务单正本已迁到笔记库 ikate 的 Projects/<项目>/tasks/。本 workflow 已停用且不要重开；下列 .dev/tasks 路径仅保留历史匹配，代码仓库不再有任务单正本。
 # 复制到代码仓库 .github/workflows/notify-afu.yml
 # 需要仓库 Secrets：AFU_WEBHOOK_URL、AFU_WEBHOOK_TOKEN（变量名沿用旧名，值填 Jarvis「任务单唤醒路由」例行任务的地址和 key）（原始 token，不含 Bearer 前缀）
 # 只发 {repo, branch, paths, task_ids}，不发任务内容
