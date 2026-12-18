@@ -32,6 +32,8 @@ my-rules/
 │   └── twitch-ads.js           # QX / Stash 共用的 Twitch 实验脚本
 ├── scripts/
 │   ├── check_sync.py           # 对比 mihomo 模板与 Stash 配置的差异
+│   ├── render_stash_private.py # 从本机 rbw 渲染私有节点覆写，输出到仓库外
+│   ├── test_render_stash_private.py # 私有节点渲染脚本的离线测试
 │   ├── test_reddit_ads.js      # Reddit 脚本的离线测试
 │   ├── test_wechat_mp_ads.js   # 公众号脚本的离线测试
 │   ├── test_jd_splash_ads.js   # 京东开屏脚本的离线测试
@@ -61,14 +63,13 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/
 ### Stash
 
 1. 在 Stash「配置」中以 URL 方式添加 `stash/my.yml`。
-2. 替换 `proxy-providers` 下的 `YOUR_SUBSCRIPTION_URL_1` / `YOUR_SUBSCRIPTION_URL_2`；只有一个机场时删掉 `Provider2` 整段。
+2. 节点订阅推荐用本机 `scripts/render_stash_private.py` 从 Bitwarden（`rbw`）渲染生成仓库外的私有覆写 `~/Downloads/stash-private-nodes.stoverride`：
+   - 复用 `flower-sub-url`（必填）、`007vpn-sub-url`（可选）与可选的 VLESS 四项 `mihomo-vless-server` / `mihomo-vless-uuid` / `mihomo-vless-public-key` / `mihomo-vless-short-id`；VLESS 四项齐全时附带自用节点「美国自用 专线 1」，缺项则省略 `proxies`。
+   - 生成的覆写用 `proxy-providers: #!replace` 整段替换主配置的占位符 `proxy-providers`，文件权限固定为 `0600`，拒绝写入本仓库目录，stdout / stderr 不打印订阅地址或节点参数。输出含明文机密，不要提交或分享。
+   - 在 Stash「覆写」中导入该 `.stoverride` 并启用。首次导入远程 `stash/my.yml` 时，覆写生效前会提示 `YOUR_SUBSCRIPTION_URL_*` 占位符拉取失败，属正常现象。
+   - 备选：仍可手改 `proxy-providers` 下的 `YOUR_SUBSCRIPTION_URL_1` / `YOUR_SUBSCRIPTION_URL_2`；只有一个机场时删掉 `Provider2` 整段。
 3. 「覆写」中添加 `stash/override/biliintl.stoverride`，并在「HTTP 引擎」中安装 MitM 证书。
-4. 去广告覆写：先安装 [Script-Hub](https://github.com/Script-Hub-Org/Script-Hub) 的 `script-hub.stash.stoverride`，再在 `http://script.hub` 把下列 Surge 模块转换为 Stash 覆写并安装：
-   - B站：[kokoryh/Sparkle](https://github.com/kokoryh/Sparkle) `release/surge/module/bilibili.sgmodule`
-   - YouTube：[Maasea/sgmodule](https://github.com/Maasea/sgmodule) `YouTube.Enhance.sgmodule`
-   - 微信：[R-Store](https://github.com/zirawell/R-Store) `Rule/Surge/Adblock/App/W/微信/wechat.sgmodule`
-
-   不用 R-Store 全量合集（约 372KB）：与上面的单 App 模块规则重复，且 iOS 代理扩展有内存上限。
+4. 去广告覆写：先安装 [Script-Hub](https://github.com/Script-Hub-Org/Script-Hub) 的 `script-hub.stash.stoverride`，再在 `http://script.hub` 把 [R-Store](https://github.com/zirawell/R-Store) 的全量 Surge 模块 `Rule/Surge/Adblock/All/allAdBlock.sgmodule`（约 375 KB）转换为 Stash 覆写并安装。该全量模块替代原先的 Sparkle B 站、Maasea YouTube、R-Store 单微信三个模块，**不要与这些单 App 模块混装**。375 KB 全量模块在 iOS 代理扩展上存在内存上限与 MitM 解密面偏大的风险，若出现断流或其它异常，可停用全量模块并退回单 App 模块。
 5. 端口、TUN、局域网共享、API 控制等在客户端界面设置，配置文件不声明这些键。
 
 要求：Stash 3.1+（MRS 规则集自 3.1 起支持，仅 domain / ipcidr 两种 behavior）。
@@ -233,6 +234,7 @@ QX 的 `[filter_local]` 永远先于 `[filter_remote]` 匹配，所以两段的�
 | QX `udp_drop_list = 443` | 丢弃 QUIC，让 YouTube 等回落 TCP，MitM 去广告才生效；按端口全局生效，国内直连的 HTTP/3 也会回落 TCP |
 | Stash 按域名丢弃 QUIC | 只对需要 MitM 的 googlevideo.com / youtubei.googleapis.com / bilibili.com 丢 UDP 443、避免全局丢弃误伤国内 HTTP/3 与游戏；另对 `ai_domain` 的 UDP 443 使用 `REJECT`（与 mihomo 相同），促使回退 TCP，且 TLS/QUIC 嗅探开启 `override-destination`，以免嗅探到域名后仍按 IP 匹配 |
 | QX 去广告用 R-Store 合集，并排除 GitHub / Google 的 MitM | 合集约 650 个 App 每日更新；它对 GitHub 只改 Accept-Language、对 www.google.com 只拦 /ads，不值得解密这两类流量 |
+| Stash 去广告用 R-Store 全量模块经 Script-Hub 转换 | 全量 `allAdBlock.sgmodule`（约 375 KB）替代 Sparkle B 站、Maasea YouTube、R-Store 单微信三个模块，勿混装；体积大，iOS 代理扩展有内存上限且 MitM 解密面偏大，异常时退回单 App 模块 |
 | QX 国内 IP 用 `GEOIP,CN` 而非 ChinaIPs.list | ChinaIPs.list 约 1.9 万条（其中 5600 条 IPv6 在 `no-ipv6` 下无用），iOS 网络扩展内存有限；GEOIP 准确度靠换 GeoLite2 库补 |
 | 加密 DNS（阿里 / 腾讯 DoH，IP 直连） | 防运营商 DNS 劫持；用 IP 写法无需引导解析，mihomo `respect-rules` 下也不会循环 |
 
