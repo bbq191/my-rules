@@ -69,7 +69,7 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/
    - 在 Stash「覆写」中导入该 `.stoverride` 并启用。首次导入远程 `stash/my.yml` 时，覆写生效前会提示 `YOUR_SUBSCRIPTION_URL_*` 占位符拉取失败，属正常现象。
    - 备选：仍可手改 `proxy-providers` 下的 `YOUR_SUBSCRIPTION_URL_1` / `YOUR_SUBSCRIPTION_URL_2`；只有一个机场时删掉 `Provider2` 整段。
 3. 「覆写」中添加 `stash/override/biliintl.stoverride`，并在「HTTP 引擎」中安装 MitM 证书。
-4. 去广告覆写：先安装 [Script-Hub](https://github.com/Script-Hub-Org/Script-Hub) 的 `script-hub.stash.stoverride`，再在 `http://script.hub` 把 [R-Store](https://github.com/zirawell/R-Store) 的全量 Surge 模块 `Rule/Surge/Adblock/All/allAdBlock.sgmodule`（约 375 KB）转换为 Stash 覆写并安装。该全量模块替代原先的 Sparkle B 站、Maasea YouTube、R-Store 单微信三个模块，**不要与这些单 App 模块混装**。375 KB 全量模块在 iOS 代理扩展上存在内存上限与 MitM 解密面偏大的风险，若出现断流或其它异常，可停用全量模块并退回单 App 模块。
+4. 去广告覆写：先安装 [Script-Hub](https://github.com/Script-Hub-Org/Script-Hub) 的 `script-hub.stash.stoverride`，再在 `http://script.hub` 把 [R-Store](https://github.com/zirawell/R-Store) 的全量 Surge 模块 `Rule/Surge/Adblock/All/allAdBlock.sgmodule`（约 375 KB）转换为 Stash 覆写并安装。该全量模块替代原先的 Sparkle B 站、Maasea YouTube、R-Store 单微信三个模块，**不要与这些单 App 模块混装**。375 KB 全量模块在 iOS 代理扩展上存在内存上限与 MitM 解密面偏大的风险，若出现断流或其它异常，可停用全量模块并退回单 App 模块（备查：[kokoryh/Sparkle](https://github.com/kokoryh/Sparkle) `release/surge/module/bilibili.sgmodule`、[Maasea/sgmodule](https://github.com/Maasea/sgmodule) `YouTube.Enhance.sgmodule`、[R-Store 微信](https://github.com/zirawell/R-Store) `Rule/Surge/Adblock/App/W/微信/wechat.sgmodule`；回退时停用全量模块，勿混装）。
 5. 端口、TUN、局域网共享、API 控制等在客户端界面设置，配置文件不声明这些键。
 
 要求：Stash 3.1+（MRS 规则集自 3.1 起支持，仅 domain / ipcidr 两种 behavior）。

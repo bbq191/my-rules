@@ -31,6 +31,18 @@ PROVIDER_ICON = "https://raw.githubusercontent.com/bbq191/my-rules/main/icons/Po
 HEALTH_CHECK = "{enable: true, url: https://www.gstatic.com/generate_204, interval: 120}"
 VLESS_NAME = "美国自用 专线 1"
 
+# rbw 明确表示条目不存在时的 stderr 片段（小写匹配）
+MISSING_MARKERS = (
+    "no entry found",
+    "entry not found",
+    "no matching entry",
+    "no such entry",
+    "no entry named",
+    "could not find entry",
+    "couldn't find entry",
+    "could not find any entry",
+)
+
 
 class RenderError(Exception):
     """可展示给用户的错误；消息中只允许出现条目名或路径，不能含机密值。"""
@@ -42,21 +54,37 @@ def quote(value):
 
 
 def read_entry(rbw_bin, key):
-    """读取单个 rbw 条目；缺失或读取失败时返回 None。"""
+    """读取单个 rbw 条目；仅在 rbw 明确提示条目缺失时返回 None。"""
     try:
         proc = subprocess.run(
             [rbw_bin, "get", key],
             capture_output=True,
-            text=True,
+            encoding="utf-8",
+            errors="strict",
             check=False,
         )
     except FileNotFoundError:
         raise RenderError(f"找不到 rbw 可执行文件：{rbw_bin}")
+    except UnicodeDecodeError:
+        raise RenderError(f"rbw 返回的条目 {key} 不是有效的 UTF-8 文本")
     except OSError as exc:
         raise RenderError(f"无法执行 rbw：{exc.strerror or exc}")
 
     if proc.returncode != 0:
-        return None
+        err = proc.stderr.lower()
+        if any(marker in err for marker in MISSING_MARKERS):
+            return None
+        if "locked" in err:
+            raise RenderError("rbw 已锁定，请先解锁后再渲染")
+        if (
+            "not logged in" in err
+            or "not login" in err
+            or "login required" in err
+        ):
+            raise RenderError("rbw 未登录，请先登录后再渲染")
+        raise RenderError(
+            f"rbw 读取条目 {key} 失败（退出码 {proc.returncode}）"
+        )
 
     value = proc.stdout
     # rbw get 正常会在末尾输出一个换行，只剥掉这一个，保留值内其它换行用于校验

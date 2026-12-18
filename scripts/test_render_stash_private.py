@@ -41,8 +41,11 @@ with open(os.environ["MOCK_RBW_DATA"], encoding="utf-8") as fh:
 if len(sys.argv) < 3 or sys.argv[1] != "get":
     sys.exit(2)
 key = sys.argv[2]
+if key == os.environ.get("MOCK_RBW_ERROR_KEY"):
+    sys.stderr.write(os.environ.get("MOCK_RBW_ERROR_MSG", "Error: failed\\n"))
+    sys.exit(1)
 if key not in data:
-    sys.stderr.write("entry not found\\n")
+    sys.stderr.write("Error: no entry found\\n")
     sys.exit(1)
 sys.stdout.write(data[key] + "\\n")
 """
@@ -85,6 +88,8 @@ class RenderStashPrivateTest(unittest.TestCase):
             args.extend(["--rbw-bin", str(self.rbw)])
             env = dict(os.environ)
         env["MOCK_RBW_DATA"] = str(self.data_file)
+        env.pop("MOCK_RBW_ERROR_KEY", None)
+        env.pop("MOCK_RBW_ERROR_MSG", None)
         if extra_args:
             args.extend(extra_args)
         proc = subprocess.run(
@@ -236,6 +241,89 @@ class RenderStashPrivateTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertTrue(self.output.is_file())
         self.assert_no_secrets(proc.stdout, proc.stderr)
+
+    def test_whitespace_flower_rejected(self):
+        data = self.full_data()
+        data["flower-sub-url"] = "   "
+        self.write_data(data)
+        proc = self.run_render(self.output)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertFalse(self.output.exists())
+        self.assertIn("flower-sub-url", proc.stderr)
+        self.assert_no_secrets(proc.stdout, proc.stderr)
+
+    def test_empty_007vpn_omitted(self):
+        data = self.full_data()
+        data["007vpn-sub-url"] = ""
+        self.write_data(data)
+        proc = self.run_render(self.output)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        raw = self.output.read_text(encoding="utf-8")
+        parsed = yaml.safe_load(raw)
+        self.assertEqual(set(parsed["proxy-providers"]), {"Flower"})
+        self.assertNotIn("007VPN", raw)
+        self.assert_no_secrets(proc.stdout, proc.stderr)
+
+    def test_missing_rbw_binary(self):
+        self.write_data(self.full_data())
+        missing_bin = self.tmp_path / "no-such-rbw"
+        args = [
+            sys.executable,
+            str(RENDER_SCRIPT),
+            "-o",
+            str(self.output),
+            "--rbw-bin",
+            str(missing_bin),
+        ]
+        env = dict(os.environ)
+        env["MOCK_RBW_DATA"] = str(self.data_file)
+        proc = subprocess.run(
+            args,
+            capture_output=True,
+            text=True,
+            env=env,
+            cwd=str(REPO_ROOT),
+            check=False,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertFalse(self.output.exists())
+        self.assertIn("rbw", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assert_no_secrets(proc.stdout, proc.stderr)
+
+    def test_rbw_global_error_not_treated_as_missing(self):
+        self.write_data(self.full_data())
+        cases = (
+            ("Error: the client is locked\n", "锁定"),
+            ("Error: failed to connect to server\n", "失败"),
+        )
+        for message, expected in cases:
+            with self.subTest(message=message):
+                env = dict(os.environ)
+                env["MOCK_RBW_DATA"] = str(self.data_file)
+                env["MOCK_RBW_ERROR_KEY"] = "007vpn-sub-url"
+                env["MOCK_RBW_ERROR_MSG"] = message
+                args = [
+                    sys.executable,
+                    str(RENDER_SCRIPT),
+                    "-o",
+                    str(self.output),
+                    "--rbw-bin",
+                    str(self.rbw),
+                ]
+                proc = subprocess.run(
+                    args,
+                    capture_output=True,
+                    text=True,
+                    env=env,
+                    cwd=str(REPO_ROOT),
+                    check=False,
+                )
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertFalse(self.output.exists())
+                self.assertIn(expected, proc.stderr)
+                self.assertNotIn("Traceback", proc.stderr)
+                self.assert_no_secrets(proc.stdout, proc.stderr)
 
 
 if __name__ == "__main__":
