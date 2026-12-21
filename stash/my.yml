@@ -190,7 +190,8 @@ proxy-groups:
   - name: 自动选择
     type: url-test
     include-all: true
-    exclude-type: direct
+    # 排除 hysteria2：避免切到自动选择时批量并发 UDP 测速触发限流；手动地区分组仍保留全部 007VPN 节点
+    exclude-type: "direct|hysteria2"
     filter: '(?i)^(?!.*(?:失联|自动|最优|网站|地址|剩余|过期|时间|有效|官网|到期|expire|traffic)).*'
     interval: 600
     tolerance: 50
@@ -310,8 +311,21 @@ rules:
   # - DOMAIN-SUFFIX,your-corp-domain.com,国内
 
   # 游戏：国际服 / 国内服
-  # 部分游戏联机端口直接进 Games
+  # POE1/POE2（GGG）分流：实例为裸 TCP 到 IP:port、无 SNI，域名规则嗅探不到，
+  # 官方游戏端口 6112/8095/12995/20481/21360/21260/21262/21279 直接进 Games；
+  # 登录/补丁/官网/资产域名按下列 DOMAIN-SUFFIX 进 Games（6112 亦为他游联机端口）。
   - DST-PORT,6112,Games
+  - DST-PORT,8095,Games
+  - DST-PORT,12995,Games
+  - DST-PORT,20481,Games
+  - DST-PORT,21360,Games
+  - DST-PORT,21260,Games
+  - DST-PORT,21262,Games
+  - DST-PORT,21279,Games
+  - DOMAIN-SUFFIX,pathofexile2.com,Games
+  - DOMAIN-SUFFIX,pathofexile.com,Games
+  - DOMAIN-SUFFIX,poecdn.com,Games
+  - DOMAIN-SUFFIX,grindinggear.com,Games
   - DOMAIN-SUFFIX,gryphline.com,Games
   - DOMAIN-SUFFIX,astral-vector.com,国内
 

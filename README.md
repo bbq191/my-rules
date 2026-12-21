@@ -64,8 +64,8 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/
 
 1. 在 Stash「配置」中以 URL 方式添加 `stash/my.yml`。
 2. 节点订阅推荐用本机 `scripts/render_stash_private.py` 从 Bitwarden（`rbw`）渲染生成仓库外的私有覆写 `~/Downloads/stash-private-nodes.stoverride`：
-   - 复用 `flower-sub-url`（必填）、`tag-sub-url`（可选，TAG 订阅）、`007vpn-sub-url`（可选）与可选的 VLESS 四项 `mihomo-vless-server` / `mihomo-vless-uuid` / `mihomo-vless-public-key` / `mihomo-vless-short-id`；`tag-sub-url` 有值时在 `Flower` 与 `007VPN` 之间生成 `TAG` provider，条目缺失、为空字符串或纯空白时省略 `TAG`。VLESS 四项齐全时附带自用节点「美国自用 专线 1」，缺项则省略 `proxies`。
-   - 健康检查策略：`Flower` 懒加载（`lazy: true`）、每 30 分钟（`interval: 1800`）检查一次；`TAG` 与 `007VPN` 关闭后台健康检查（`enable: false`），避免高频并发测速触发路由器/宽带 UDP 限流与耗电，需要时在客户端手动测速。
+   - 复用 `flower-sub-url`（必填）、`byg-sub-url`（可选，BYG 订阅）、`tag-sub-url`（可选，TAG 订阅）、`007vpn-sub-url`（可选）与可选的 VLESS 四项 `mihomo-vless-server` / `mihomo-vless-uuid` / `mihomo-vless-public-key` / `mihomo-vless-short-id`；`byg-sub-url` 有值时在 `Flower` 与 `TAG` 之间生成 `BYG` provider，`tag-sub-url` 有值时在 `BYG`（无 `BYG` 时为 `Flower`）与 `007VPN` 之间生成 `TAG` provider，条目缺失、为空字符串或纯空白时省略对应 provider。VLESS 四项齐全时附带自用节点「美国自用 专线 1」，缺项则省略 `proxies`。
+   - 健康检查策略：`Flower` 懒加载（`lazy: true`）、每 30 分钟（`interval: 1800`）检查一次；`BYG`、`TAG` 与 `007VPN` 关闭后台健康检查（`enable: false`），避免高频并发测速触发路由器/宽带 UDP 限流与耗电，需要时在客户端手动测速。
    - 生成的覆写用 `proxy-providers: #!replace` 整段替换主配置的占位符 `proxy-providers`，文件权限固定为 `0600`，拒绝写入本仓库目录，stdout / stderr 不打印订阅地址或节点参数。输出含明文机密，不要提交或分享。
    - 在 Stash「覆写」中导入该 `.stoverride` 并启用。首次导入远程 `stash/my.yml` 时，覆写生效前会提示 `YOUR_SUBSCRIPTION_URL_*` 占位符拉取失败，属正常现象。
    - 备选：仍可手改 `proxy-providers` 下的 `YOUR_SUBSCRIPTION_URL_1` / `YOUR_SUBSCRIPTION_URL_2`；只有一个机场时删掉 `Provider2` 整段。
@@ -181,7 +181,7 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/stash/override/jd-splash-
 |---|---|---|---|
 | 地区 | 香港 / 台湾 / 日本 / 美国 / 新加坡 | 按国旗 emoji、中文、带边界的英文缩写过滤订阅节点，先排除剩余流量、到期等信息节点 | 正则已避开 `us` 命中 Australia、`tw` 命中 Network 之类的子串误匹配 |
 | 地区 | 其它地区 | 不属于上述五地的节点 | 仅 Stash / mihomo，作为 OutSide 的候选 |
-| 地区 | 自动选择 / 全部节点 | 排除信息节点后的全部节点 | 前者自动选优，后者手动挑单个节点 |
+| 地区 | 自动选择 / 全部节点 | 排除信息节点后的全部节点；自动选择另排除 direct 与 hysteria2（避免批量并发 UDP 测速触发限流） | 前者自动选优，后者手动挑单个节点 |
 | 兜底 | OutSide | 五地、其它地区、自动选择、全部节点 | 非中国域名与最终兜底（QX `final`、Stash / mihomo `MATCH`） |
 | 国内 | 国内 | DIRECT / 全部节点 | CN 域名与 IP、DeepSeek、国内游戏服 |
 | 厂商 | AI | 美国、日本、新加坡、台湾 | OpenAI / Claude / Gemini 均不对香港开放，故不含香港 |
@@ -197,7 +197,7 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/stash/override/jd-splash-
 ### Stash
 
 ```
-本地例外（工作域名、游戏国内服、.local；DST-PORT 6112→Games 亦在此前）
+本地例外（工作域名、游戏国内服、PoE 端口与域名、.local；DST-PORT 6112/8095/12995/20481/21360/21260/21262/21279 与 PoE 域名 → Games 亦在此前）
 → 私有网络 IP / 域名 → DIRECT
 → 广告 → Advertising（默认 REJECT，可切 DIRECT 排障）
 → deepseek.com → 国内
@@ -224,7 +224,7 @@ QX 的 `[filter_local]` 永远先于 `[filter_remote]` 匹配，所以两段的�
 |---|---|
 | 广告拦截排在厂商规则之前 | geosite google 与 blackmatrix7 Google.list 都包含 doubleclick 等广告域名，放在后面会被 Google 组先接走 |
 | DeepSeek 抢先直连 | category-ai-!cn 包含 deepseek.com，国内 API 绕境外又慢又不稳 |
-| 国内游戏先直连、Games 组带 DIRECT | category-games 含 mihoyo、4399、网易等国内域名；`@cn` 子集只有 Steam 国区等 36 条，其余靠 DIRECT 选项兜底。另加 `DST-PORT,6112,Games`（部分游戏联机端口）；QX 无端口规则，不同步 6112 |
+| 国内游戏先直连、Games 组带 DIRECT | category-games 含 mihoyo、4399、网易等国内域名；`@cn` 子集只有 Steam 国区等 36 条，其余靠 DIRECT 选项兜底。另加 POE1/POE2 实例端口 `DST-PORT,6112` / `8095` / `12995` / `20481` / `21360` / `21260` / `21262` / `21279` 与域名 `pathofexile2.com` / `pathofexile.com` / `poecdn.com` / `grindinggear.com` → Games（裸 TCP 端口无 SNI，嗅探不到域名）；QX 无端口规则，只同步 4 条 PoE 域名，端口规则不同步 |
 | AI 组合并三份列表（QX） | 单独的 Anthropic.list 只有 3 条，加 OpenAI 与 Gemini 才接近 mihomo 的 category-ai-!cn |
 | QX 广告用 AdvertisingLite | 全量版 28 万条，iOS 启动与内存开销明显；Lite 约 3.8 万条，牺牲长尾域名 |
 | QX `fallback_udp_policy=direct` | 默认 reject 会丢弃命中不支持 UDP 节点的流量，游戏与语音不可用；代价是同一目标 TCP / UDP 源地址不同 |
