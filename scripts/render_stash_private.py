@@ -29,7 +29,12 @@ VLESS_KEYS = (
 )
 ALL_KEYS = (FLOWER_KEY, BYG_KEY, TAG_KEY, VPN007_KEY) + VLESS_KEYS
 
-PROVIDER_ICON = "https://raw.githubusercontent.com/bbq191/my-rules/main/icons/Policy-Provider/Flowercloud.png"
+PROVIDER_ICONS = {
+    "Flower": "https://raw.githubusercontent.com/bbq191/my-rules/main/icons/Policy-Provider/Flowercloud.png",
+    "BYG": "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/Cloud.png",
+    "TAG": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TAG.png",
+    "007VPN": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png",
+}
 HEALTH_CHECK_URL = "https://www.gstatic.com/generate_204"
 # 仅 Flower 懒加载并周期检查；BYG、TAG 与 007VPN 关闭后台检查，按需在客户端手动测速
 HEALTH_CHECK = {
@@ -126,7 +131,7 @@ def render_provider(name, url):
         f"    url: {quote(url)}",
         "    type: http",
         "    interval: 2592000",
-        f"    icon: {quote(PROVIDER_ICON)}",
+        f"    icon: {quote(PROVIDER_ICONS[name])}",
         f"    health-check: {HEALTH_CHECK[name]}",
         "    proxy: DIRECT",
     ]

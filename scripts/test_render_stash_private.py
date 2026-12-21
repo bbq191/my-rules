@@ -135,6 +135,12 @@ class RenderStashPrivateTest(unittest.TestCase):
         self.assertLess(raw.index("Flower:"), raw.index("BYG:"))
         self.assertLess(raw.index("BYG:"), raw.index("TAG:"))
         self.assertLess(raw.index("TAG:"), raw.index("007VPN:"))
+        expected_icons = {
+            "Flower": "https://raw.githubusercontent.com/bbq191/my-rules/main/icons/Policy-Provider/Flowercloud.png",
+            "BYG": "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/Cloud.png",
+            "TAG": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TAG.png",
+            "007VPN": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png",
+        }
         for name, url in (
             ("Flower", FAKE_FLOWER_URL),
             ("BYG", FAKE_BYG_URL),
@@ -145,11 +151,9 @@ class RenderStashPrivateTest(unittest.TestCase):
             self.assertEqual(provider["url"], url)
             self.assertEqual(provider["interval"], 2592000)
             self.assertEqual(provider["type"], "http")
-            self.assertEqual(
-                provider["icon"],
-                providers["Flower"]["icon"],
-            )
+            self.assertEqual(provider["icon"], expected_icons[name])
             self.assertEqual(provider["proxy"], "DIRECT")
+        self.assertEqual(len(set(expected_icons.values())), 4)
 
         expected_health_checks = {
             "Flower": {
