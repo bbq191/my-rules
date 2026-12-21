@@ -13,7 +13,6 @@ desc: |-
   http.mitm 未使用 #!replace，这些主机会并入已有 MitM 列表。需自行安装并信任 MitM 证书。未真机验证。
   关闭本覆写即可回退。
 category: 去广告
-
 http:
   mitm:
     - "gql.twitch.tv"
