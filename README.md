@@ -67,7 +67,7 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/
    - 复用 `flower-sub-url`（必填）、`byg-sub-url`（可选，BYG 订阅）、`tag-sub-url`（可选，TAG 订阅）、`007vpn-sub-url`（可选）与可选的 VLESS 四项 `mihomo-vless-server` / `mihomo-vless-uuid` / `mihomo-vless-public-key` / `mihomo-vless-short-id`；`byg-sub-url` 有值时在 `Flower` 与 `TAG` 之间生成 `BYG` provider，`tag-sub-url` 有值时在 `BYG`（无 `BYG` 时为 `Flower`）与 `007VPN` 之间生成 `TAG` provider，条目缺失、为空字符串或纯空白时省略对应 provider。VLESS 四项齐全时附带自用节点「美国自用 专线 1」，缺项则省略 `proxies`。
    - 健康检查策略：`Flower` 懒加载（`lazy: true`）、每 30 分钟（`interval: 1800`）检查一次；`BYG`、`TAG` 与 `007VPN` 关闭后台健康检查（`enable: false`），避免高频并发测速触发路由器/宽带 UDP 限流与耗电，需要时在客户端手动测速。
    - 生成的覆写用 `proxy-providers: #!replace` 整段替换主配置的占位符 `proxy-providers`，文件权限固定为 `0600`，拒绝写入本仓库目录，stdout / stderr 不打印订阅地址或节点参数。输出含明文机密，不要提交或分享。
-   - 在 Stash「覆写」中导入该 `.stoverride` 并启用。首次导入远程 `stash/my.yml` 时，覆写生效前会提示 `YOUR_SUBSCRIPTION_URL_*` 占位符拉取失败，属正常现象。
+   - 不要从 iPhone「文件」App 直接分享给 Stash，否则会被当作一条新配置文件导入；改为在 Stash「设置 → 覆写 → + → 从 URL 安装」，可在本机 `~/Downloads` 临时运行 `python3 -m http.server 8000` 提供文件（装完即关），或选「新建本地覆写」粘贴全文。导入后启用该覆写。首次导入远程 `stash/my.yml` 时，覆写生效前会提示 `YOUR_SUBSCRIPTION_URL_*` 占位符拉取失败，属正常现象。
    - 备选：仍可手改 `proxy-providers` 下的 `YOUR_SUBSCRIPTION_URL_1` / `YOUR_SUBSCRIPTION_URL_2`；只有一个机场时删掉 `Provider2` 整段。
 3. 「覆写」中添加 `stash/override/biliintl.stoverride`，并在「HTTP 引擎」中安装 MitM 证书。
 4. 去广告覆写：先安装 [Script-Hub](https://github.com/Script-Hub-Org/Script-Hub) 的 `script-hub.stash.stoverride`，再在 `http://script.hub` 把 [R-Store](https://github.com/zirawell/R-Store) 的全量 Surge 模块 `Rule/Surge/Adblock/All/allAdBlock.sgmodule`（约 375 KB）转换为 Stash 覆写并安装。该全量模块替代原先的 Sparkle B 站、Maasea YouTube、R-Store 单微信三个模块，**不要与这些单 App 模块混装**。375 KB 全量模块在 iOS 代理扩展上存在内存上限与 MitM 解密面偏大的风险，若出现断流或其它异常，可停用全量模块并退回单 App 模块（备查：[kokoryh/Sparkle](https://github.com/kokoryh/Sparkle) `release/surge/module/bilibili.sgmodule`、[Maasea/sgmodule](https://github.com/Maasea/sgmodule) `YouTube.Enhance.sgmodule`、[R-Store 微信](https://github.com/zirawell/R-Store) `Rule/Surge/Adblock/App/W/微信/wechat.sgmodule`；回退时停用全量模块，勿混装）。
@@ -199,7 +199,8 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/stash/override/jd-splash-
 ```
 本地例外（工作域名、游戏国内服、PoE 端口与域名、.local；DST-PORT 6112/8095/12995/20481/21360/21260/21262/21279 与 PoE 域名 → Games 亦在此前）
 → 私有网络 IP / 域名 → DIRECT
-→ 广告 → Advertising（默认 REJECT，可切 DIRECT 排障）
+→ 全局丢弃 UDP 443（QUIC 回落 TCP，便于 MitM 去广告重写生效）
+→ 广告（含反劫持、BlockHttpDNS）→ Advertising（默认 REJECT，可切 DIRECT 排障）
 → deepseek.com → 国内
 → AI / TikTok / Github / YouTube / 流媒体 / Google / Apple / Microsoft / Telegram
 → 国内游戏 → 国内，其余游戏 → Games，巴哈姆特
@@ -231,9 +232,9 @@ QX 的 `[filter_local]` 永远先于 `[filter_remote]` 匹配，所以两段的�
 | 订阅 `proxy: DIRECT`（Stash） | 订阅更新不经代理，代理失效时仍能刷新 |
 | 五地区组手动选择 | 香港 / 台湾 / 日本 / 美国 / 新加坡由 `select`（QX `static`）手动指定，避免节点延迟接近时来回切换导致出口 IP 频繁变化；节点失效不会自动切走，需在面板里改选。仅「自动选择」用 `url-test` / `url-latency-benchmark`（600 秒 / 容差 50ms），AI 若频繁要求重新验证，在「全部节点」里固定一个 |
 | AI 组不含香港 | OpenAI / Claude / Gemini 均不对香港开放 |
-| QX 屏蔽 HTTPDNS，Stash / mihomo 不做 | QX 无嗅探，App 用 HTTPDNS 直连 IP 会绕过域名分流与 MitM；Stash / mihomo 开了 sniffer，能从 TLS SNI 还原域名 |
-| QX `udp_drop_list = 443` | 丢弃 QUIC，让 YouTube 等回落 TCP，MitM 去广告才生效；按端口全局生效，国内直连的 HTTP/3 也会回落 TCP |
-| Stash 按域名丢弃 QUIC | 只对需要 MitM 的 googlevideo.com / youtubei.googleapis.com / bilibili.com 丢 UDP 443、避免全局丢弃误伤国内 HTTP/3 与游戏；另对 `ai_domain` 的 UDP 443 使用 `REJECT`（与 mihomo 相同），促使回退 TCP，且 TLS/QUIC 嗅探开启 `override-destination`，以免嗅探到域名后仍按 IP 匹配 |
+| QX 屏蔽 HTTPDNS，Stash 已对齐、mihomo 不做 | QX 无嗅探，App 用 HTTPDNS 直连 IP 会绕过域名分流与 MitM；Stash 通过 `BlockHttpDNS` 规则集（含 IP-CIDR，必须 `no-resolve`）对齐。mihomo 开了 sniffer，能从 TLS SNI 还原域名，仍保持原样；该规则集列入同步检查的 Stash 专属白名单 |
+| QX `udp_drop_list = 443`，Stash 已对齐全局丢弃 UDP 443 | 丢弃 QUIC，让 YouTube 等回落 TCP，MitM 去广告才生效；按端口全局生效，代价是国内直连的 HTTP/3 也会回落 TCP，使用 UDP 443 的游戏 / 应用也会受影响。桌面 mihomo 不做 MitM，仍保持原样，该规则列入同步检查的 Stash 专属白名单 |
+| Stash `ai_domain` 的 UDP 443 丢弃 | 对 `ai_domain` 的 UDP 443 使用 `REJECT`（与 mihomo 相同），促使回退 TCP，且 TLS/QUIC 嗅探开启 `override-destination`，以免嗅探到域名后仍按 IP 匹配 |
 | QX 去广告用 R-Store 合集，并排除 GitHub / Google 的 MitM | 合集约 650 个 App 每日更新；它对 GitHub 只改 Accept-Language、对 www.google.com 只拦 /ads，不值得解密这两类流量 |
 | Stash 去广告用 R-Store 全量模块经 Script-Hub 转换 | 全量 `allAdBlock.sgmodule`（约 375 KB）替代 Sparkle B 站、Maasea YouTube、R-Store 单微信三个模块，勿混装；体积大，iOS 代理扩展有内存上限且 MitM 解密面偏大，异常时退回单 App 模块 |
 | QX 国内 IP 用 `GEOIP,CN` 而非 ChinaIPs.list | ChinaIPs.list 约 1.9 万条（其中 5600 条 IPv6 在 `no-ipv6` 下无用），iOS 网络扩展内存有限；GEOIP 准确度靠换 GeoLite2 库补 |
@@ -247,7 +248,7 @@ QX 的 `[filter_local]` 永远先于 `[filter_remote]` 匹配，所以两段的�
   scripts/check_sync.py [mihomo模板路径]
   ```
 
-  默认读取 `~/Projects/dotfiles/system/etc/mihomo/config.template.yaml`。脚本只读，输出 mihomo 与 Stash 的策略组、规则顺序、规则集 URL 差异，以及 QX 与 Stash 的策略组名称、类型、候选与测速参数差异，无差异时退出码为 0；桌面端专属规则（热点开关、进程名、工作域名、内网 IP）自动跳过。需要 PyYAML。
+  默认读取 `~/Projects/dotfiles/system/etc/mihomo/config.template.yaml`。脚本只读，输出 mihomo 与 Stash 的策略组、规则顺序、规则集 URL 差异，以及 QX 与 Stash 的策略组名称、类型、候选与测速参数差异，无差异时退出码为 0；桌面端专属规则（热点开关、进程名、工作域名、内网 IP）与 Stash 专属规则（全局丢弃 UDP 443、`blockhttpdns_classical`）自动跳过。需要 PyYAML。
 
 - **QX 本地段不放 IP 规则。** 新增例外只写精确的 `host` / `host-suffix`。
 - **公开仓库不放工作域名。** 企业内网域名和内网 DNS 只留在 dotfiles 的 mihomo 模板里，这里用注释占位。

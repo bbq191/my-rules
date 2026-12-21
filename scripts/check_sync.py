@@ -31,15 +31,18 @@ MIHOMO_ONLY_RULES = (
     "DOMAIN-SUFFIX,lanxin.cn",
     "DOMAIN-SUFFIX,qianxin.com",
 )
-# Stash 专属：只对 MitM 去广告域名丢弃 QUIC，桌面 mihomo 不做 MitM 不需要。
+# Stash 专属（对齐 QX）：全局丢弃 UDP 443 让 QUIC 回落 TCP，便于 MitM 去广告重写生效；
+# 桌面 mihomo 不做 MitM 不需要。
 # 不要用 "AND,((NETWORK,UDP),(DST-PORT,443)," 这种过宽前缀：
 # AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,ai_domain)),REJECT 与 mihomo 共有，
 # 列入这里会被误当作 Stash 专属而误报差异。
+# 全局规则前缀以 ")" 结尾，ai_domain 规则此处是 ","，不会误剔共有规则。
 STASH_ONLY_RULES = (
-    "AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,googlevideo.com))",
-    "AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN,youtubei.googleapis.com))",
-    "AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,bilibili.com))",
+    "AND,((NETWORK,UDP),(DST-PORT,443))",
+    "RULE-SET,blockhttpdns_classical",
 )
+# 仅 Stash 有的规则集：对齐 QX 屏蔽 HTTPDNS，桌面 mihomo 不同步。
+STASH_ONLY_PROVIDERS = {"blockhttpdns_classical"}
 # QX 没有的 Stash 策略组（QX 广告直接 reject，没有「其它地区」）
 STASH_ONLY_GROUPS = {"其它地区", "Advertising"}
 # 桌面 mihomo 专属、不期望同步到 Stash 的策略组（两侧都不报「仅某某有」）。
@@ -121,6 +124,9 @@ def main():
     mp, sp = m.get("rule-providers", {}), s.get("rule-providers", {})
     for name in sorted(set(mp) | set(sp)):
         if name in ("hotspot_direct", "usb_direct"):
+            continue
+        if name in STASH_ONLY_PROVIDERS and name not in mp:
+            # 仅 Stash 有：合规，跳过。若误入 mihomo 则继续往下比对并报错。
             continue
         if name not in mp:
             diffs.append(f"[规则集] 仅 Stash 有：{name}")

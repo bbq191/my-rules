@@ -286,6 +286,12 @@ rule-providers:
     behavior: classical
     format: yaml
     url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Hijacking/Hijacking.yaml"
+  blockhttpdns_classical:
+    type: http
+    interval: 86400
+    behavior: classical
+    format: yaml
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/BlockHttpDNS/BlockHttpDNS.yaml"
   geolocation-!cn:
     <<: *domain
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/geolocation-!cn.mrs"
@@ -303,10 +309,6 @@ rule-providers:
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs"
 
 rules:
-  # 仅对需要 MitM 去广告的域名丢弃 QUIC，迫使回落 TCP；不全局丢 UDP 443（会误伤国内 HTTP/3 与游戏）
-  - AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,googlevideo.com)),REJECT
-  - AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN,youtubei.googleapis.com)),REJECT
-  - AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,bilibili.com)),REJECT
   # 企业内网 / 工作应用域名（按需自行填写）
   # - DOMAIN-SUFFIX,your-corp-domain.com,国内
 
@@ -332,12 +334,17 @@ rules:
   - DOMAIN-SUFFIX,local,DIRECT
   - RULE-SET,private_ip,DIRECT,no-resolve
   - RULE-SET,private_domain,DIRECT
+  # 对齐 QX udp_drop_list = 443：全局丢弃 QUIC 迫使回落 TCP，以便 MitM 去广告重写生效；
+  # 放在私有网络 DIRECT 之后，以免误伤局域网 / 私有网段的 UDP 443
+  - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT
   # 广告拦截必须在厂商规则之前：google.mrs 本身包含 doubleclick 等广告域名
   - RULE-SET,ads_domain,Advertising
   - RULE-SET,ads@ads_domain,Advertising
   # QX「反劫持」对应项：运营商劫持/仿冒官网推广域名；含 42 条 IP-CIDR，必须 no-resolve，
   # 否则 respect-rules 下所有后续域名都会在这里提前走国内 DoH 解析
   - RULE-SET,hijacking_classical,Advertising,no-resolve
+  # 对齐 QX「屏蔽HTTPDNS」：含 IP-CIDR 必须 no-resolve，避免提前解析后续域名
+  - RULE-SET,blockhttpdns_classical,Advertising,no-resolve
   # DeepSeek 是国内直连 API，必须在 ai_domain 之前抢先直连，
   # 否则被 category-ai-!cn 命中后绕道境外，又慢又不稳定
   - DOMAIN-SUFFIX,deepseek.com,国内
