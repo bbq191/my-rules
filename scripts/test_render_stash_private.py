@@ -16,6 +16,7 @@ REPO_ROOT = SCRIPTS_DIR.parent
 RENDER_SCRIPT = SCRIPTS_DIR / "render_stash_private.py"
 
 FAKE_FLOWER_URL = "https://flower.invalid/sub?token=FAKE-FLOWER-TOKEN"
+FAKE_TAG_URL = "https://tag.invalid/sub?token=FAKE-TAG-TOKEN"
 FAKE_007_URL = "https://vpn007.invalid/sub?token=FAKE-007-TOKEN"
 FAKE_SERVER = "203.0.113.77"
 FAKE_UUID = "11111111-2222-3333-4444-555555555555"
@@ -23,11 +24,13 @@ FAKE_PUBLIC_KEY = "FAKE-PUBLIC-KEY-abcdefghijklmnop"
 FAKE_SHORT_ID = "deadbeef"
 SECRETS = (
     FAKE_FLOWER_URL,
+    FAKE_TAG_URL,
     FAKE_007_URL,
     FAKE_UUID,
     FAKE_PUBLIC_KEY,
     FAKE_SHORT_ID,
     "FAKE-FLOWER-TOKEN",
+    "FAKE-TAG-TOKEN",
     "FAKE-007-TOKEN",
 )
 
@@ -70,6 +73,7 @@ class RenderStashPrivateTest(unittest.TestCase):
     def full_data(self):
         return {
             "flower-sub-url": FAKE_FLOWER_URL,
+            "tag-sub-url": FAKE_TAG_URL,
             "007vpn-sub-url": FAKE_007_URL,
             "mihomo-vless-server": FAKE_SERVER,
             "mihomo-vless-uuid": FAKE_UUID,
@@ -120,9 +124,12 @@ class RenderStashPrivateTest(unittest.TestCase):
         parsed = yaml.safe_load(raw)
         self.assertEqual(parsed["name"], "private-nodes")
         providers = parsed["proxy-providers"]
-        self.assertEqual(set(providers), {"Flower", "007VPN"})
+        self.assertEqual(set(providers), {"Flower", "TAG", "007VPN"})
+        self.assertLess(raw.index("Flower:"), raw.index("TAG:"))
+        self.assertLess(raw.index("TAG:"), raw.index("007VPN:"))
         for name, url in (
             ("Flower", FAKE_FLOWER_URL),
+            ("TAG", FAKE_TAG_URL),
             ("007VPN", FAKE_007_URL),
         ):
             provider = providers[name]
@@ -131,11 +138,31 @@ class RenderStashPrivateTest(unittest.TestCase):
             self.assertEqual(provider["type"], "http")
             self.assertEqual(
                 provider["icon"],
-                "https://raw.githubusercontent.com/bbq191/my-rules/main/icons/Policy-Provider/Flowercloud.png",
+                providers["Flower"]["icon"],
             )
-            self.assertTrue(provider["health-check"]["enable"])
-            self.assertEqual(provider["health-check"]["interval"], 120)
             self.assertEqual(provider["proxy"], "DIRECT")
+
+        expected_health_checks = {
+            "Flower": {
+                "enable": True,
+                "url": "https://www.gstatic.com/generate_204",
+                "interval": 1800,
+                "lazy": True,
+            },
+            "TAG": {
+                "enable": False,
+                "url": "https://www.gstatic.com/generate_204",
+                "interval": 1800,
+            },
+            "007VPN": {
+                "enable": False,
+                "url": "https://www.gstatic.com/generate_204",
+                "interval": 1800,
+            },
+        }
+        for name, expected in expected_health_checks.items():
+            self.assertEqual(providers[name]["health-check"], expected)
+        self.assertNotIn("interval: 120", raw)
 
         proxies = parsed["proxies"]
         self.assertEqual(len(proxies), 1)
@@ -150,6 +177,7 @@ class RenderStashPrivateTest(unittest.TestCase):
 
         self.assertIn(str(self.output), proc.stdout)
         self.assertIn("Flower", proc.stdout)
+        self.assertIn("TAG", proc.stdout)
         self.assertIn("007VPN", proc.stdout)
         self.assertIn("美国自用 专线 1", proc.stdout)
         self.assert_no_secrets(proc.stdout, proc.stderr)
@@ -260,8 +288,76 @@ class RenderStashPrivateTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         raw = self.output.read_text(encoding="utf-8")
         parsed = yaml.safe_load(raw)
-        self.assertEqual(set(parsed["proxy-providers"]), {"Flower"})
+        self.assertEqual(set(parsed["proxy-providers"]), {"Flower", "TAG"})
         self.assertNotIn("007VPN", raw)
+        self.assert_no_secrets(proc.stdout, proc.stderr)
+
+    def test_missing_tag_entry_omitted(self):
+        data = self.full_data()
+        del data["tag-sub-url"]
+        self.write_data(data)
+        proc = self.run_render(self.output)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        raw = self.output.read_text(encoding="utf-8")
+        parsed = yaml.safe_load(raw)
+        self.assertEqual(set(parsed["proxy-providers"]), {"Flower", "007VPN"})
+        self.assertNotIn("TAG", raw)
+        self.assert_no_secrets(proc.stdout, proc.stderr)
+
+    def test_empty_or_whitespace_tag_omitted(self):
+        for value in ("", "   "):
+            with self.subTest(value=value):
+                data = self.full_data()
+                data["tag-sub-url"] = value
+                self.write_data(data)
+                if self.output.exists():
+                    self.output.unlink()
+                proc = self.run_render(self.output)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                raw = self.output.read_text(encoding="utf-8")
+                parsed = yaml.safe_load(raw)
+                self.assertEqual(
+                    set(parsed["proxy-providers"]), {"Flower", "007VPN"}
+                )
+                self.assertNotIn("TAG", raw)
+                self.assert_no_secrets(proc.stdout, proc.stderr)
+
+    def test_newline_in_tag_rejected(self):
+        data = self.full_data()
+        data["tag-sub-url"] = FAKE_TAG_URL + "\nextra-line"
+        self.write_data(data)
+        proc = self.run_render(self.output)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertFalse(self.output.exists())
+        self.assertIn("tag-sub-url", proc.stderr)
+        self.assert_no_secrets(proc.stdout, proc.stderr)
+
+    def test_rbw_global_error_on_tag_not_treated_as_missing(self):
+        self.write_data(self.full_data())
+        env = dict(os.environ)
+        env["MOCK_RBW_DATA"] = str(self.data_file)
+        env["MOCK_RBW_ERROR_KEY"] = "tag-sub-url"
+        env["MOCK_RBW_ERROR_MSG"] = "Error: the client is locked\n"
+        args = [
+            sys.executable,
+            str(RENDER_SCRIPT),
+            "-o",
+            str(self.output),
+            "--rbw-bin",
+            str(self.rbw),
+        ]
+        proc = subprocess.run(
+            args,
+            capture_output=True,
+            text=True,
+            env=env,
+            cwd=str(REPO_ROOT),
+            check=False,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertFalse(self.output.exists())
+        self.assertIn("锁定", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
         self.assert_no_secrets(proc.stdout, proc.stderr)
 
     def test_missing_rbw_binary(self):

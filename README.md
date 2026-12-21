@@ -64,7 +64,8 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/
 
 1. 在 Stash「配置」中以 URL 方式添加 `stash/my.yml`。
 2. 节点订阅推荐用本机 `scripts/render_stash_private.py` 从 Bitwarden（`rbw`）渲染生成仓库外的私有覆写 `~/Downloads/stash-private-nodes.stoverride`：
-   - 复用 `flower-sub-url`（必填）、`007vpn-sub-url`（可选）与可选的 VLESS 四项 `mihomo-vless-server` / `mihomo-vless-uuid` / `mihomo-vless-public-key` / `mihomo-vless-short-id`；VLESS 四项齐全时附带自用节点「美国自用 专线 1」，缺项则省略 `proxies`。
+   - 复用 `flower-sub-url`（必填）、`tag-sub-url`（可选，TAG 订阅）、`007vpn-sub-url`（可选）与可选的 VLESS 四项 `mihomo-vless-server` / `mihomo-vless-uuid` / `mihomo-vless-public-key` / `mihomo-vless-short-id`；`tag-sub-url` 有值时在 `Flower` 与 `007VPN` 之间生成 `TAG` provider，条目缺失、为空字符串或纯空白时省略 `TAG`。VLESS 四项齐全时附带自用节点「美国自用 专线 1」，缺项则省略 `proxies`。
+   - 健康检查策略：`Flower` 懒加载（`lazy: true`）、每 30 分钟（`interval: 1800`）检查一次；`TAG` 与 `007VPN` 关闭后台健康检查（`enable: false`），避免高频并发测速触发机场限流与耗电，需要时在客户端手动测速。
    - 生成的覆写用 `proxy-providers: #!replace` 整段替换主配置的占位符 `proxy-providers`，文件权限固定为 `0600`，拒绝写入本仓库目录，stdout / stderr 不打印订阅地址或节点参数。输出含明文机密，不要提交或分享。
    - 在 Stash「覆写」中导入该 `.stoverride` 并启用。首次导入远程 `stash/my.yml` 时，覆写生效前会提示 `YOUR_SUBSCRIPTION_URL_*` 占位符拉取失败，属正常现象。
    - 备选：仍可手改 `proxy-providers` 下的 `YOUR_SUBSCRIPTION_URL_1` / `YOUR_SUBSCRIPTION_URL_2`；只有一个机场时删掉 `Provider2` 整段。

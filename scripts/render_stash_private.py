@@ -18,6 +18,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 FLOWER_KEY = "flower-sub-url"
+TAG_KEY = "tag-sub-url"
 VPN007_KEY = "007vpn-sub-url"
 VLESS_KEYS = (
     "mihomo-vless-server",
@@ -25,10 +26,16 @@ VLESS_KEYS = (
     "mihomo-vless-public-key",
     "mihomo-vless-short-id",
 )
-ALL_KEYS = (FLOWER_KEY, VPN007_KEY) + VLESS_KEYS
+ALL_KEYS = (FLOWER_KEY, TAG_KEY, VPN007_KEY) + VLESS_KEYS
 
 PROVIDER_ICON = "https://raw.githubusercontent.com/bbq191/my-rules/main/icons/Policy-Provider/Flowercloud.png"
-HEALTH_CHECK = "{enable: true, url: https://www.gstatic.com/generate_204, interval: 120}"
+HEALTH_CHECK_URL = "https://www.gstatic.com/generate_204"
+# 仅 Flower 懒加载并周期检查；TAG 与 007VPN 关闭后台检查，按需在客户端手动测速
+HEALTH_CHECK = {
+    "Flower": f"{{enable: true, url: {HEALTH_CHECK_URL}, interval: 1800, lazy: true}}",
+    "TAG": f"{{enable: false, url: {HEALTH_CHECK_URL}, interval: 1800}}",
+    "007VPN": f"{{enable: false, url: {HEALTH_CHECK_URL}, interval: 1800}}",
+}
 VLESS_NAME = "美国自用 专线 1"
 
 # rbw 明确表示条目不存在时的 stderr 片段（小写匹配）
@@ -118,7 +125,7 @@ def render_provider(name, url):
         "    type: http",
         "    interval: 2592000",
         f"    icon: {quote(PROVIDER_ICON)}",
-        f"    health-check: {HEALTH_CHECK}",
+        f"    health-check: {HEALTH_CHECK[name]}",
         "    proxy: DIRECT",
     ]
     return "\n".join(lines)
@@ -134,6 +141,10 @@ def render_override(values):
         render_provider("Flower", values[FLOWER_KEY]),
     ]
     rendered = ["Flower"]
+
+    if is_present(values, TAG_KEY):
+        lines.append(render_provider("TAG", values[TAG_KEY]))
+        rendered.append("TAG")
 
     if is_present(values, VPN007_KEY):
         lines.append(render_provider("007VPN", values[VPN007_KEY]))
