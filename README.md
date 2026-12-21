@@ -19,12 +19,12 @@ my-rules/
 ├── stash/
 │   ├── my.yml                  # Stash 主配置
 │   └── override/
-│       ├── biliintl.stoverride # B站国际版去除 sim_code 参数
-│       ├── reddit-ads.stoverride # 可选：Reddit 去广告覆写，不写入 my.yml
-│       ├── wechat-mp-ads.stoverride # 可选：公众号文章广告，不写入 my.yml
-│       ├── jd-splash-ads.stoverride # 可选：京东开屏，不写入 my.yml
-│       ├── twitch-noad-route.stoverride # 可选：Twitch 路线 A，不写入 my.yml
-│       └── twitch-ads.stoverride # 可选：Twitch 路线 B，不写入 my.yml
+│       ├── biliintl.stoverride # 功能增强：B站国际版去除 sim_code 参数
+│       ├── reddit-ads.stoverride # 去广告：Reddit 去广告覆写，不写入 my.yml
+│       ├── wechat-mp-ads.stoverride # 去广告：公众号文章广告，不写入 my.yml
+│       ├── jd-splash-ads.stoverride # 去广告：京东开屏，不写入 my.yml
+│       ├── twitch-noad-route.stoverride # 去广告：Twitch 路线 A，不写入 my.yml
+│       └── twitch-ads.stoverride # 去广告：Twitch 路线 B，不写入 my.yml
 ├── script/
 │   ├── reddit-ads.js           # QX / Stash 共用的 Reddit 响应脚本
 │   ├── wechat-mp-ads.js        # QX / Stash 共用的公众号 getappmsgad 脚本
@@ -70,6 +70,7 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/
    - 不要从 iPhone「文件」App 直接分享给 Stash，否则会被当作一条新配置文件导入；改为在 Stash「覆写 → + → 从 URL 安装」，可在本机 `~/Downloads` 临时运行 `python3 -m http.server 8000` 提供文件（装完即关），或选「新建本地覆写」粘贴全文。导入后启用该覆写。首次导入远程 `stash/my.yml` 时，覆写生效前会提示 `YOUR_SUBSCRIPTION_URL_*` 占位符拉取失败，属正常现象。
    - 备选：仍可手改 `proxy-providers` 下的 `YOUR_SUBSCRIPTION_URL_1` / `YOUR_SUBSCRIPTION_URL_2`；只有一个机场时删掉 `Provider2` 整段。
 3. 「覆写」中添加 `stash/override/biliintl.stoverride`，并在「HTTP 引擎」中安装 MitM 证书。
+   - 覆写分类：各 `.stoverride` 用顶层 `category:` 展示字段在 Stash「覆写」列表里归类（仅界面展示，不参与配置合并）。映射为：去广告（`jd-splash-ads`、`reddit-ads`、`wechat-mp-ads`、`twitch-ads`、`twitch-noad-route`）、功能增强（`biliintl`）、节点订阅（`render_stash_private.py` 生成的私有覆写 `private-nodes`）。
 4. 去广告覆写：先安装 [Script-Hub](https://github.com/Script-Hub-Org/Script-Hub) 的 `script-hub.stash.stoverride`，再在 `http://script.hub` 把 [R-Store](https://github.com/zirawell/R-Store) 的全量 Surge 模块 `Rule/Surge/Adblock/All/allAdBlock.sgmodule`（约 375 KB）转换为 Stash 覆写并安装。该全量模块替代原先的 Sparkle B 站、Maasea YouTube、R-Store 单微信三个模块，**不要与这些单 App 模块混装**。375 KB 全量模块在 iOS 代理扩展上存在内存上限与 MitM 解密面偏大的风险，若出现断流或其它异常，可停用全量模块并退回单 App 模块（备查：[kokoryh/Sparkle](https://github.com/kokoryh/Sparkle) `release/surge/module/bilibili.sgmodule`、[Maasea/sgmodule](https://github.com/Maasea/sgmodule) `YouTube.Enhance.sgmodule`、[R-Store 微信](https://github.com/zirawell/R-Store) `Rule/Surge/Adblock/App/W/微信/wechat.sgmodule`；回退时停用全量模块，勿混装）。
 5. 端口、TUN、局域网共享、API 控制等在客户端界面设置，配置文件不声明这些键。
 

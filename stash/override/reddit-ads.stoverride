@@ -8,6 +8,8 @@ desc: |-
   不修改 Premium、Employee、NSFW、遮罩、翻译或个性化字段。
   http.mitm 未使用 #!replace，这两个主机会并入已有 MitM 列表。
   需自行安装并信任 MitM 证书。未在官方 App 上实机验证。
+category: 去广告
+
 http:
   mitm:
     - "gql.reddit.com"

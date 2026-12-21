@@ -143,6 +143,7 @@ def render_override(values):
         "#!name=私有节点与订阅",
         "#!desc=由本地 rbw 渲染生成，含私有订阅与可选自用节点，切勿提交到公开仓库",
         "name: private-nodes",
+        "category: 节点订阅",
         "",
         "proxy-providers: #!replace",
         render_provider("Flower", values[FLOWER_KEY]),

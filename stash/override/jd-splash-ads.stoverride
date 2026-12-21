@@ -8,6 +8,8 @@ desc: |-
   不匹配其它 functionId，不解码 base64 正文。
   http.mitm 按数组合并，不会换掉已有主机名。
   需自行安装并信任 MitM 证书。未在官方 App 上实机验证。
+category: 去广告
+
 http:
   mitm:
     - "api.m.jd.com"

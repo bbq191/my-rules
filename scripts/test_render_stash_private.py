@@ -127,6 +127,7 @@ class RenderStashPrivateTest(unittest.TestCase):
         self.assertIn("proxy-providers: #!replace", raw)
         parsed = yaml.safe_load(raw)
         self.assertEqual(parsed["name"], "private-nodes")
+        self.assertEqual(parsed["category"], "节点订阅")
         providers = parsed["proxy-providers"]
         self.assertEqual(set(providers), {"Flower", "BYG", "TAG", "007VPN"})
         self.assertEqual(

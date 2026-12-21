@@ -1,7 +1,9 @@
+#!name=哔哩哔哩国际版去除 sim_code 参数
 #!desc=哔哩哔哩国际版去除 sim_code 参数（B站国服去广告改用 R-Store 全量模块经 Script-Hub 转换）
 #!author=bbq191
 name: biliintl-SimCode
 desc: 哔哩哔哩国际版去除 sim_code 参数
+category: 功能增强
 http:
   mitm:
     - "app.biliintl.com"

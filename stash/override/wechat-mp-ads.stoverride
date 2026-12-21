@@ -8,6 +8,8 @@ desc: |-
   不改阅读数、点赞、正文和推荐。不覆盖朋友圈、小程序、支付和安全域名。
   http.mitm 按数组合并，不会换掉已有主机名。
   需自行安装并信任 MitM 证书。未在官方 App 上实机验证。
+category: 去广告
+
 http:
   mitm:
     - "mp.weixin.qq.com"
