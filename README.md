@@ -31,13 +31,13 @@ my-rules/
 │   ├── jd-splash-ads.js        # QX / Stash 共用的京东开屏脚本
 │   └── twitch-ads.js           # QX / Stash 共用的 Twitch 实验脚本
 └── scripts/
-│   ├── check_sync.py           # 对比 mihomo 模板与 Stash 配置的差异
-│   ├── render_stash_private.py # 从本机 rbw 渲染私有节点覆写，输出到仓库外
-│   ├── test_render_stash_private.py # 私有节点渲染脚本的离线测试
-│   ├── test_reddit_ads.js      # Reddit 脚本的离线测试
-│   ├── test_wechat_mp_ads.js   # 公众号脚本的离线测试
-│   ├── test_jd_splash_ads.js   # 京东开屏脚本的离线测试
-│   └── test_twitch_ads.js      # Twitch 脚本与配置的离线测试
+    ├── check_sync.py           # 对比 mihomo 模板与 Stash 配置的差异
+    ├── render_stash_private.py # 从本机 rbw 渲染私有节点覆写，输出到仓库外
+    ├── test_render_stash_private.py # 私有节点渲染脚本的离线测试
+    ├── test_reddit_ads.js      # Reddit 脚本的离线测试
+    ├── test_wechat_mp_ads.js   # 公众号脚本的离线测试
+    ├── test_jd_splash_ads.js   # 京东开屏脚本的离线测试
+    └── test_twitch_ads.js      # Twitch 脚本与配置的离线测试
 ```
 
 Raw 地址前缀：
