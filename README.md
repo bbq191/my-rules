@@ -113,6 +113,8 @@ Quantumult X：把列表加到 `[filter_remote]`，用 `force-policy=<你的少�
 
 Stash：添加该覆写后，在新增的 `Twitch-NoAd` 组里手动选择少广告地区节点（候选为排除 direct 与信息节点后的全部可用节点）。
 
+已安装旧版 `twitch-noad-route.stoverride` 的用户，更新主配置（停用「全部节点」）时需同步更新该覆写，否则原有候选会失效。
+
 ### 路线 B：MitM 明文实验脚本
 
 在明文里改写 `PlaybackAccessToken` 的 `playerType` 为 `popout`，并按广告标记保守剥离 HLS 分片。需要自行安装并信任 MitM 证书；脚本不联网、不写存储。
