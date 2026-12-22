@@ -30,7 +30,7 @@ my-rules/
 │   ├── wechat-mp-ads.js        # QX / Stash 共用的公众号 getappmsgad 脚本
 │   ├── jd-splash-ads.js        # QX / Stash 共用的京东开屏脚本
 │   └── twitch-ads.js           # QX / Stash 共用的 Twitch 实验脚本
-├── scripts/
+└── scripts/
 │   ├── check_sync.py           # 对比 mihomo 模板与 Stash 配置的差异
 │   ├── render_stash_private.py # 从本机 rbw 渲染私有节点覆写，输出到仓库外
 │   ├── test_render_stash_private.py # 私有节点渲染脚本的离线测试
@@ -38,8 +38,6 @@ my-rules/
 │   ├── test_wechat_mp_ads.js   # 公众号脚本的离线测试
 │   ├── test_jd_splash_ads.js   # 京东开屏脚本的离线测试
 │   └── test_twitch_ads.js      # Twitch 脚本与配置的离线测试
-└── icons/
-    └── Policy-Provider/        # 订阅图标（Flowercloud）
 ```
 
 Raw 地址前缀：
@@ -64,11 +62,11 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/
 
 1. 在 Stash「配置」中以 URL 方式添加 `stash/my.yml`。
 2. 节点订阅推荐用本机 `scripts/render_stash_private.py` 从 Bitwarden（`rbw`）渲染生成仓库外的私有覆写 `~/Downloads/stash-private-nodes.stoverride`：
-   - 复用 `flower-sub-url`（必填）、`byg-sub-url`（可选，BYG 订阅）、`tag-sub-url`（可选，TAG 订阅）、`007vpn-sub-url`（可选）与可选的 VLESS 四项 `mihomo-vless-server` / `mihomo-vless-uuid` / `mihomo-vless-public-key` / `mihomo-vless-short-id`；`byg-sub-url` 有值时在 `Flower` 与 `TAG` 之间生成 `BYG` provider，`tag-sub-url` 有值时在 `BYG`（无 `BYG` 时为 `Flower`）与 `007VPN` 之间生成 `TAG` provider，条目缺失、为空字符串或纯空白时省略对应 provider。VLESS 四项齐全时附带自用节点「美国自用 专线 1」，缺项则省略 `proxies`。
-   - 健康检查策略：`Flower` 懒加载（`lazy: true`）、每 30 分钟（`interval: 1800`）检查一次；`BYG`、`TAG` 与 `007VPN` 关闭后台健康检查（`enable: false`），避免高频并发测速触发路由器/宽带 UDP 限流与耗电，需要时在客户端手动测速。
+   - 复用 `byg-sub-url`（BYG 订阅）、`tag-sub-url`（TAG 订阅）、`007vpn-sub-url`（007VPN 订阅）三个可选订阅条目，三者至少需要一个；另有可选的 VLESS 四项 `mihomo-vless-server` / `mihomo-vless-uuid` / `mihomo-vless-public-key` / `mihomo-vless-short-id`。按 `BYG` → `TAG` → `007VPN` 顺序渲染存在的订阅；条目缺失、为空字符串或纯空白时省略对应 provider，三者全部缺失或全为空时报错退出。VLESS 四项齐全时附带自用节点「美国自用 专线 1」，缺项则省略 `proxies`。
+   - 健康检查策略：`BYG`、`TAG` 与 `007VPN` 全部关闭后台健康检查（`enable: false`），避免高频并发测速触发路由器/宽带 UDP 限流与耗电，需要时在客户端手动测速。
    - 生成的覆写用 `proxy-providers: #!replace` 整段替换主配置的占位符 `proxy-providers`，文件权限固定为 `0600`，拒绝写入本仓库目录，stdout / stderr 不打印订阅地址或节点参数。输出含明文机密，不要提交或分享。
    - 不要从 iPhone「文件」App 直接分享给 Stash，否则会被当作一条新配置文件导入；改为在 Stash「覆写 → + → 从 URL 安装」，可在本机 `~/Downloads` 临时运行 `python3 -m http.server 8000` 提供文件（装完即关），或选「新建本地覆写」粘贴全文。导入后启用该覆写。首次导入远程 `stash/my.yml` 时，覆写生效前会提示 `YOUR_SUBSCRIPTION_URL_*` 占位符拉取失败，属正常现象。
-   - 备选：仍可手改 `proxy-providers` 下的 `YOUR_SUBSCRIPTION_URL_1` / `YOUR_SUBSCRIPTION_URL_2`；只有一个机场时删掉 `Provider2` 整段。
+   - 备选：仍可手改 `proxy-providers` 下 `Provider1` / `Provider2` 的 `YOUR_SUBSCRIPTION_URL_1` / `YOUR_SUBSCRIPTION_URL_2` 占位；只有一个机场时删掉 `Provider2` 整段。
 3. 「覆写」中添加 `stash/override/biliintl.stoverride`，并在「HTTP 引擎」中安装 MitM 证书。
    - 覆写分类：各 `.stoverride` 用顶层 `category:` 字段作为 Stash 覆写的分类展示信息（仅用于展示，不参与配置合并）。映射为：去广告（`jd-splash-ads`、`reddit-ads`、`wechat-mp-ads`、`twitch-ads`、`twitch-noad-route`）、功能增强（`biliintl`）、节点订阅（`render_stash_private.py` 生成的私有覆写 `private-nodes`）。
 4. 去广告覆写：先安装 [Script-Hub](https://github.com/Script-Hub-Org/Script-Hub) 的 `script-hub.stash.stoverride`，再在 `http://script.hub` 把 [R-Store](https://github.com/zirawell/R-Store) 的全量 Surge 模块 `Rule/Surge/Adblock/All/allAdBlock.sgmodule`（约 375 KB）转换为 Stash 覆写并安装。该全量模块替代原先的 Sparkle B 站、Maasea YouTube、R-Store 单微信三个模块，**不要与这些单 App 模块混装**。375 KB 全量模块在 iOS 代理扩展上存在内存上限与 MitM 解密面偏大的风险，若出现断流或其它异常，可停用全量模块并退回单 App 模块（备查：[kokoryh/Sparkle](https://github.com/kokoryh/Sparkle) `release/surge/module/bilibili.sgmodule`、[Maasea/sgmodule](https://github.com/Maasea/sgmodule) `YouTube.Enhance.sgmodule`、[R-Store 微信](https://github.com/zirawell/R-Store) `Rule/Surge/Adblock/App/W/微信/wechat.sgmodule`；回退时停用全量模块，勿混装）。
@@ -185,7 +183,8 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/stash/override/jd-splash-
 | 地区 | 自动选择 / 全部节点 | 排除信息节点后的全部节点；自动选择另排除 direct 与 hysteria2（避免批量并发 UDP 测速触发限流） | 前者自动选优，后者手动挑单个节点 |
 | 兜底 | OutSide | 五地、其它地区、自动选择、全部节点 | 非中国域名与最终兜底（QX `final`、Stash / mihomo `MATCH`） |
 | 国内 | 国内 | DIRECT / 全部节点 | CN 域名与 IP、DeepSeek、国内游戏服 |
-| 厂商 | AI | 美国、日本、新加坡、台湾 | OpenAI / Claude / Gemini 均不对香港开放，故不含香港 |
+| 厂商 | Gemini | 香港、美国、日本、新加坡、台湾、全部节点 | 独立分流，默认香港；香港节点未解锁时可改选其它地区 |
+| 厂商 | AI | 美国、日本、新加坡、台湾、全部节点 | OpenAI / Claude 均不对香港开放，故不含香港 |
 | 厂商 | Github / Apple / Microsoft / Google | 美国、香港为主；Apple / Microsoft 默认 DIRECT，Github 含 DIRECT | |
 | 社交 | Telegram | 新加坡、香港、日本 | |
 | 流媒体 | TikTok | 日本、新加坡、台湾、美国 | 不对中国大陆及香港提供服务 |
@@ -203,6 +202,7 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/stash/override/jd-splash-
 → 全局丢弃 UDP 443（私有网络除外）（QUIC 回落 TCP，便于 MitM 去广告重写生效）
 → 广告（含反劫持、BlockHttpDNS）→ Advertising（默认 REJECT，可切 DIRECT 排障）
 → deepseek.com → 国内
+→ Gemini（UDP 443 REJECT 与域名规则，须先于 ai_domain）
 → AI / TikTok / Github / YouTube / 流媒体 / Google / Apple / Microsoft / Telegram
 → 国内游戏 → 国内，其余游戏 → Games，巴哈姆特
 → 非中国域名 → OutSide
@@ -216,7 +216,7 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/stash/override/jd-splash-
 QX 的 `[filter_local]` 永远先于 `[filter_remote]` 匹配，所以两段的分工是固定的：
 
 - `[filter_local]` 只放需要抢先命中的精确 host 例外（DeepSeek、游戏国内服、Anthropic.list 缺的 Claude 域名、`.local`）和 `final, OutSide`，不放任何 IP 类规则。
-- `[filter_remote]` 按顺序：局域网 → 广告 / 反劫持 / 屏蔽 HTTPDNS（reject）→ AI → TikTok / YouTube / 巴哈姆特 / GlobalMedia → Telegram / Github / Google / Microsoft / Apple / Games → Global（OutSide）→ 国内规则 → 最后是 `ChinaGeoIP.list`（内容只有 `GEOIP,CN,国内`）。
+- `[filter_remote]` 按顺序：局域网 → 广告 / 反劫持 / 屏蔽 HTTPDNS（reject）→ AI（OpenAI / Anthropic）、Gemini（独立策略组）→ TikTok / YouTube / 巴哈姆特 / GlobalMedia → Telegram / Github / Google / Microsoft / Apple / Games → Global（OutSide）→ 国内规则 → 最后是 `ChinaGeoIP.list`（内容只有 `GEOIP,CN,国内`）。
 
 把 `geoip, cn` 从本地段挪到远程末尾，是为了让 Advertising 列表里的几百条国内 IP 拦截不被截胡。
 
@@ -227,12 +227,13 @@ QX 的 `[filter_local]` 永远先于 `[filter_remote]` 匹配，所以两段的�
 | 广告拦截排在厂商规则之前 | geosite google 与 blackmatrix7 Google.list 都包含 doubleclick 等广告域名，放在后面会被 Google 组先接走 |
 | DeepSeek 抢先直连 | category-ai-!cn 包含 deepseek.com，国内 API 绕境外又慢又不稳 |
 | 国内游戏先直连、Games 组带 DIRECT | category-games 含 mihoyo、4399、网易等国内域名；`@cn` 子集只有 Steam 国区等 36 条，其余靠 DIRECT 选项兜底。另加 POE1/POE2 实例端口 `DST-PORT,6112` / `8095` / `12995` / `20481` / `21360` / `21260` / `21262` / `21279` 与域名 `pathofexile2.com` / `pathofexile.com` / `poecdn.com` / `grindinggear.com` → Games（裸 TCP 端口无 SNI，嗅探不到域名）；QX 无端口规则，只同步 4 条 PoE 域名，端口规则不同步 |
-| AI 组合并三份列表（QX） | 单独的 Anthropic.list 只有 3 条，加 OpenAI 与 Gemini 才接近 mihomo 的 category-ai-!cn |
+| AI 组合并 OpenAI 与 Anthropic（QX） | 单独的 Anthropic.list 只有 3 条，加 OpenAI 才接近 mihomo 的 AI 组范围；Gemini 另设独立策略组 |
 | QX 广告用 AdvertisingLite | 全量版 28 万条，iOS 启动与内存开销明显；Lite 约 3.8 万条，牺牲长尾域名 |
 | QX `fallback_udp_policy=direct` | 默认 reject 会丢弃命中不支持 UDP 节点的流量，游戏与语音不可用；代价是同一目标 TCP / UDP 源地址不同 |
 | 订阅 `proxy: DIRECT`（Stash） | 订阅更新不经代理，代理失效时仍能刷新 |
 | 五地区组手动选择 | 香港 / 台湾 / 日本 / 美国 / 新加坡由 `select`（QX `static`）手动指定，避免节点延迟接近时来回切换导致出口 IP 频繁变化；节点失效不会自动切走，需在面板里改选。仅「自动选择」用 `url-test` / `url-latency-benchmark`（600 秒 / 容差 50ms），AI 若频繁要求重新验证，在「全部节点」里固定一个 |
-| AI 组不含香港 | OpenAI / Claude / Gemini 均不对香港开放 |
+| AI 组不含香港 | OpenAI / Claude 均不对香港开放 |
+| Gemini 独立策略组且默认香港 | 单独分流，默认走香港节点；香港节点未解锁时可在面板改选美国 / 日本 / 新加坡 / 台湾 / 全部节点。Stash 用 MetaCubeX `google-gemini.mrs` 规则集插在 `ai_domain` 之前（避免被 `category-ai-!cn` 截进 AI 组），QX 用 blackmatrix7 `Gemini.list` |
 | QX 屏蔽 HTTPDNS，Stash 已对齐、mihomo 不做 | QX 无嗅探，App 用 HTTPDNS 直连 IP 会绕过域名分流与 MitM；Stash 通过 `BlockHttpDNS` 规则集（含 IP-CIDR，必须 `no-resolve`）对齐。mihomo 开了 sniffer，能从 TLS SNI 还原域名，仍保持原样；该规则集列入同步检查的 Stash 专属白名单 |
 | QX `udp_drop_list = 443`，Stash 已对齐全局丢弃 UDP 443 | 丢弃 QUIC，让 YouTube 等回落 TCP，MitM 去广告才生效；按端口全局生效，代价是国内直连的 HTTP/3 也会回落 TCP，使用 UDP 443 的游戏 / 应用也会受影响。桌面 mihomo 不做 MitM，仍保持原样，该规则列入同步检查的 Stash 专属白名单 |
 | Stash `ai_domain` 的 UDP 443 丢弃 | 对 `ai_domain` 的 UDP 443 使用 `REJECT`（与 mihomo 相同），促使回退 TCP，且 TLS/QUIC 嗅探开启 `override-destination`，以免嗅探到域名后仍按 IP 匹配 |
@@ -274,9 +275,10 @@ https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/
 | 全部节点 / 自动选择 / OutSide / 其它地区 / 国内 | Global / Fast / GFW / Other / China | Global / Auto / Final / 无 / China |
 | GlobalMedia / YouTube / TikTok | Stream / YouTube / TikTok | Streaming / YouTube / TikTok |
 | AI / Github / Apple / Microsoft / Google | AI / GitHub / Apple / Microsoft / Google | 同名 |
+| Gemini | Gemini（独立策略组） | 暂复用 `AI.png` |
 | Telegram / Games / 巴哈姆特 / Advertising | Telegram / Game / Bahamut / Adblock | Telegram / Game / Bahamut / 无 |
 
-两个图标仓库都没有 LICENSE，所以采用外链而非复制；上游改名会导致图标失效。`icons/Policy-Provider/` 只保留订阅图标 Flowercloud（自绘，圆形底色 + 白色主体，`viewBox="0 0 100 100"`）。
+图标仓库都没有 LICENSE，所以采用外链而非复制；上游改名会导致图标失效。订阅与策略组图标均引用上游远程图标，仓库不再保存 `icons/` 目录。
 
 ## 已知限制
 

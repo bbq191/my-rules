@@ -15,7 +15,6 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPTS_DIR.parent
 RENDER_SCRIPT = SCRIPTS_DIR / "render_stash_private.py"
 
-FAKE_FLOWER_URL = "https://flower.invalid/sub?token=FAKE-FLOWER-TOKEN"
 FAKE_BYG_URL = "https://byg.invalid/sub?token=FAKE-BYG-TOKEN"
 FAKE_TAG_URL = "https://tag.invalid/sub?token=FAKE-TAG-TOKEN"
 FAKE_007_URL = "https://vpn007.invalid/sub?token=FAKE-007-TOKEN"
@@ -24,18 +23,26 @@ FAKE_UUID = "11111111-2222-3333-4444-555555555555"
 FAKE_PUBLIC_KEY = "FAKE-PUBLIC-KEY-abcdefghijklmnop"
 FAKE_SHORT_ID = "deadbeef"
 SECRETS = (
-    FAKE_FLOWER_URL,
     FAKE_BYG_URL,
     FAKE_TAG_URL,
     FAKE_007_URL,
     FAKE_UUID,
     FAKE_PUBLIC_KEY,
     FAKE_SHORT_ID,
-    "FAKE-FLOWER-TOKEN",
     "FAKE-BYG-TOKEN",
     "FAKE-TAG-TOKEN",
     "FAKE-007-TOKEN",
 )
+EXPECTED_ICONS = {
+    "BYG": "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/Cloud.png",
+    "TAG": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TAG.png",
+    "007VPN": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png",
+}
+SUB_KEYS = {
+    "BYG": "byg-sub-url",
+    "TAG": "tag-sub-url",
+    "007VPN": "007vpn-sub-url",
+}
 
 MOCK_RBW = """#!/usr/bin/env python3
 import json
@@ -75,7 +82,6 @@ class RenderStashPrivateTest(unittest.TestCase):
 
     def full_data(self):
         return {
-            "flower-sub-url": FAKE_FLOWER_URL,
             "byg-sub-url": FAKE_BYG_URL,
             "tag-sub-url": FAKE_TAG_URL,
             "007vpn-sub-url": FAKE_007_URL,
@@ -115,6 +121,16 @@ class RenderStashPrivateTest(unittest.TestCase):
         for secret in SECRETS:
             self.assertNotIn(secret, combined)
 
+    def assert_health_disabled(self, provider):
+        self.assertEqual(
+            provider["health-check"],
+            {
+                "enable": False,
+                "url": "https://www.gstatic.com/generate_204",
+                "interval": 1800,
+            },
+        )
+
     def test_full_subscriptions_and_vless(self):
         self.write_data(self.full_data())
         proc = self.run_render(self.output)
@@ -129,21 +145,12 @@ class RenderStashPrivateTest(unittest.TestCase):
         self.assertEqual(parsed["name"], "private-nodes")
         self.assertEqual(parsed["category"], "节点订阅")
         providers = parsed["proxy-providers"]
-        self.assertEqual(set(providers), {"Flower", "BYG", "TAG", "007VPN"})
-        self.assertEqual(
-            list(providers), ["Flower", "BYG", "TAG", "007VPN"]
-        )
-        self.assertLess(raw.index("Flower:"), raw.index("BYG:"))
+        self.assertEqual(set(providers), {"BYG", "TAG", "007VPN"})
+        self.assertEqual(list(providers), ["BYG", "TAG", "007VPN"])
         self.assertLess(raw.index("BYG:"), raw.index("TAG:"))
         self.assertLess(raw.index("TAG:"), raw.index("007VPN:"))
-        expected_icons = {
-            "Flower": "https://raw.githubusercontent.com/bbq191/my-rules/main/icons/Policy-Provider/Flowercloud.png",
-            "BYG": "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/Cloud.png",
-            "TAG": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TAG.png",
-            "007VPN": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png",
-        }
+
         for name, url in (
-            ("Flower", FAKE_FLOWER_URL),
             ("BYG", FAKE_BYG_URL),
             ("TAG", FAKE_TAG_URL),
             ("007VPN", FAKE_007_URL),
@@ -152,38 +159,11 @@ class RenderStashPrivateTest(unittest.TestCase):
             self.assertEqual(provider["url"], url)
             self.assertEqual(provider["interval"], 2592000)
             self.assertEqual(provider["type"], "http")
-            self.assertEqual(provider["icon"], expected_icons[name])
+            self.assertEqual(provider["icon"], EXPECTED_ICONS[name])
             self.assertEqual(provider["proxy"], "DIRECT")
-        self.assertEqual(len(set(expected_icons.values())), 4)
-
-        expected_health_checks = {
-            "Flower": {
-                "enable": True,
-                "url": "https://www.gstatic.com/generate_204",
-                "interval": 1800,
-                "lazy": True,
-            },
-            "TAG": {
-                "enable": False,
-                "url": "https://www.gstatic.com/generate_204",
-                "interval": 1800,
-            },
-            "BYG": {
-                "enable": False,
-                "url": "https://www.gstatic.com/generate_204",
-                "interval": 1800,
-            },
-            "007VPN": {
-                "enable": False,
-                "url": "https://www.gstatic.com/generate_204",
-                "interval": 1800,
-            },
-        }
-        for name, expected in expected_health_checks.items():
-            self.assertEqual(providers[name]["health-check"], expected)
-        self.assertNotIn("lazy", providers["BYG"]["health-check"])
-        self.assertNotIn("lazy", providers["TAG"]["health-check"])
-        self.assertNotIn("lazy", providers["007VPN"]["health-check"])
+            self.assert_health_disabled(provider)
+            self.assertNotIn("lazy", provider["health-check"])
+        self.assertEqual(len(set(EXPECTED_ICONS.values())), 3)
         self.assertNotIn("interval: 120", raw)
 
         proxies = parsed["proxies"]
@@ -198,67 +178,125 @@ class RenderStashPrivateTest(unittest.TestCase):
         self.assertEqual(proxy["reality-opts"]["short-id"], FAKE_SHORT_ID)
 
         self.assertIn(str(self.output), proc.stdout)
-        self.assertIn("Flower", proc.stdout)
-        self.assertIn("BYG", proc.stdout)
-        self.assertIn("TAG", proc.stdout)
-        self.assertIn("007VPN", proc.stdout)
-        self.assertIn("美国自用 专线 1", proc.stdout)
+        for name in ("BYG", "TAG", "007VPN", "美国自用 专线 1"):
+            self.assertIn(name, proc.stdout)
         self.assert_no_secrets(proc.stdout, proc.stderr)
 
-    def test_only_primary_subscription_and_partial_vless(self):
-        data = {
-            "flower-sub-url": FAKE_FLOWER_URL,
-            "mihomo-vless-server": FAKE_SERVER,
-            "mihomo-vless-uuid": FAKE_UUID,
-        }
-        self.write_data(data)
+    def test_only_byg_subscription(self):
+        self.write_data({"byg-sub-url": FAKE_BYG_URL})
         proc = self.run_render(self.output)
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        raw = self.output.read_text(encoding="utf-8")
-        parsed = yaml.safe_load(raw)
-        self.assertEqual(set(parsed["proxy-providers"]), {"Flower"})
-        self.assertNotIn("007VPN", raw)
+        parsed = yaml.safe_load(self.output.read_text(encoding="utf-8"))
+        self.assertEqual(parsed["category"], "节点订阅")
+        self.assertEqual(list(parsed["proxy-providers"]), ["BYG"])
+        self.assertEqual(parsed["proxy-providers"]["BYG"]["url"], FAKE_BYG_URL)
+        self.assert_health_disabled(parsed["proxy-providers"]["BYG"])
         self.assertNotIn("proxies", parsed)
-        self.assertIn("mihomo-vless-public-key", proc.stderr)
-        self.assertIn("mihomo-vless-short-id", proc.stderr)
         self.assert_no_secrets(proc.stdout, proc.stderr)
 
-    def test_missing_required_flower(self):
-        data = {
-            "007vpn-sub-url": FAKE_007_URL,
-            "mihomo-vless-server": FAKE_SERVER,
-            "mihomo-vless-uuid": FAKE_UUID,
-            "mihomo-vless-public-key": FAKE_PUBLIC_KEY,
-            "mihomo-vless-short-id": FAKE_SHORT_ID,
-        }
-        self.write_data(data)
+    def test_only_tag_subscription(self):
+        self.write_data({"tag-sub-url": FAKE_TAG_URL})
+        proc = self.run_render(self.output)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        parsed = yaml.safe_load(self.output.read_text(encoding="utf-8"))
+        self.assertEqual(parsed["category"], "节点订阅")
+        self.assertEqual(list(parsed["proxy-providers"]), ["TAG"])
+        self.assertEqual(parsed["proxy-providers"]["TAG"]["url"], FAKE_TAG_URL)
+        self.assert_health_disabled(parsed["proxy-providers"]["TAG"])
+        self.assert_no_secrets(proc.stdout, proc.stderr)
+
+    def test_only_007vpn_subscription(self):
+        self.write_data({"007vpn-sub-url": FAKE_007_URL})
+        proc = self.run_render(self.output)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        parsed = yaml.safe_load(self.output.read_text(encoding="utf-8"))
+        self.assertEqual(parsed["category"], "节点订阅")
+        self.assertEqual(list(parsed["proxy-providers"]), ["007VPN"])
+        self.assertEqual(parsed["proxy-providers"]["007VPN"]["url"], FAKE_007_URL)
+        self.assert_health_disabled(parsed["proxy-providers"]["007VPN"])
+        self.assert_no_secrets(proc.stdout, proc.stderr)
+
+    def test_multiple_subscription_combinations_keep_order(self):
+        cases = (
+            (("byg-sub-url", FAKE_BYG_URL), ("007vpn-sub-url", FAKE_007_URL)),
+            (("tag-sub-url", FAKE_TAG_URL), ("007vpn-sub-url", FAKE_007_URL)),
+            (("byg-sub-url", FAKE_BYG_URL), ("tag-sub-url", FAKE_TAG_URL)),
+        )
+        expected = (
+            ["BYG", "007VPN"],
+            ["TAG", "007VPN"],
+            ["BYG", "TAG"],
+        )
+        for pair, names in zip(cases, expected):
+            with self.subTest(names=names):
+                if self.output.exists():
+                    self.output.unlink()
+                self.write_data(dict(pair))
+                proc = self.run_render(self.output)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                parsed = yaml.safe_load(self.output.read_text(encoding="utf-8"))
+                self.assertEqual(list(parsed["proxy-providers"]), names)
+                for name in names:
+                    self.assert_health_disabled(parsed["proxy-providers"][name])
+                self.assert_no_secrets(proc.stdout, proc.stderr)
+
+    def test_all_subscriptions_missing(self):
+        self.write_data(
+            {
+                "mihomo-vless-server": FAKE_SERVER,
+                "mihomo-vless-uuid": FAKE_UUID,
+            }
+        )
         proc = self.run_render(self.output)
         self.assertNotEqual(proc.returncode, 0)
         self.assertFalse(self.output.exists())
-        self.assertIn("flower-sub-url", proc.stderr)
+        for key in SUB_KEYS.values():
+            self.assertIn(key, proc.stderr)
+        self.assertIn("至少", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
         self.assert_no_secrets(proc.stdout, proc.stderr)
+
+    def test_all_subscriptions_blank(self):
+        for blank in ("", "   ", "\t"):
+            with self.subTest(blank=repr(blank)):
+                if self.output.exists():
+                    self.output.unlink()
+                self.write_data(
+                    {key: blank for key in SUB_KEYS.values()}
+                )
+                proc = self.run_render(self.output)
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertFalse(self.output.exists())
+                for key in SUB_KEYS.values():
+                    self.assertIn(key, proc.stderr)
+                self.assertIn("至少", proc.stderr)
+                self.assert_no_secrets(proc.stdout, proc.stderr)
 
     def test_newline_in_value_rejected(self):
-        data = self.full_data()
-        data["flower-sub-url"] = FAKE_FLOWER_URL + "\nextra-line"
-        self.write_data(data)
-        proc = self.run_render(self.output)
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertFalse(self.output.exists())
-        self.assertIn("flower-sub-url", proc.stderr)
-        self.assert_no_secrets(proc.stdout, proc.stderr)
+        for key in SUB_KEYS.values():
+            with self.subTest(key=key):
+                if self.output.exists():
+                    self.output.unlink()
+                data = self.full_data()
+                data[key] = data[key] + "\nextra-line"
+                self.write_data(data)
+                proc = self.run_render(self.output)
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertFalse(self.output.exists())
+                self.assertIn(key, proc.stderr)
+                self.assert_no_secrets(proc.stdout, proc.stderr)
 
     def test_special_characters_roundtrip(self):
         special_url = 'https://special.invalid/sub?a=1&b="quoted"#frag\\tail'
         data = self.full_data()
-        data["flower-sub-url"] = special_url
+        data["byg-sub-url"] = special_url
         data["007vpn-sub-url"] = 'https://x.invalid/&y="z"\\#'
         self.write_data(data)
         proc = self.run_render(self.output)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         parsed = yaml.safe_load(self.output.read_text(encoding="utf-8"))
         self.assertEqual(
-            parsed["proxy-providers"]["Flower"]["url"], special_url
+            parsed["proxy-providers"]["BYG"]["url"], special_url
         )
         self.assertEqual(
             parsed["proxy-providers"]["007VPN"]["url"],
@@ -293,169 +331,102 @@ class RenderStashPrivateTest(unittest.TestCase):
         self.assertTrue(self.output.is_file())
         self.assert_no_secrets(proc.stdout, proc.stderr)
 
-    def test_whitespace_flower_rejected(self):
-        data = self.full_data()
-        data["flower-sub-url"] = "   "
-        self.write_data(data)
-        proc = self.run_render(self.output)
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertFalse(self.output.exists())
-        self.assertIn("flower-sub-url", proc.stderr)
-        self.assert_no_secrets(proc.stdout, proc.stderr)
+    def test_missing_subscription_entry_omitted(self):
+        for missing_key in SUB_KEYS.values():
+            with self.subTest(missing_key=missing_key):
+                if self.output.exists():
+                    self.output.unlink()
+                data = self.full_data()
+                del data[missing_key]
+                self.write_data(data)
+                proc = self.run_render(self.output)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                parsed = yaml.safe_load(self.output.read_text(encoding="utf-8"))
+                self.assertEqual(
+                    set(parsed["proxy-providers"]),
+                    {"BYG", "TAG", "007VPN"}
+                    - {name for name, key in SUB_KEYS.items() if key == missing_key},
+                )
+                self.assert_no_secrets(proc.stdout, proc.stderr)
 
-    def test_empty_007vpn_omitted(self):
-        data = self.full_data()
-        data["007vpn-sub-url"] = ""
-        self.write_data(data)
+    def test_empty_or_whitespace_subscription_omitted(self):
+        for missing_key in SUB_KEYS.values():
+            for value in ("", "   ", "\t"):
+                with self.subTest(missing_key=missing_key, value=value):
+                    if self.output.exists():
+                        self.output.unlink()
+                    data = self.full_data()
+                    data[missing_key] = value
+                    self.write_data(data)
+                    proc = self.run_render(self.output)
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    parsed = yaml.safe_load(
+                        self.output.read_text(encoding="utf-8")
+                    )
+                    self.assertEqual(
+                        set(parsed["proxy-providers"]),
+                        {"BYG", "TAG", "007VPN"}
+                        - {
+                            name
+                            for name, key in SUB_KEYS.items()
+                            if key == missing_key
+                        },
+                    )
+                    self.assert_no_secrets(proc.stdout, proc.stderr)
+
+    def test_partial_vless_omitted_with_warning(self):
+        self.write_data(
+            {
+                "byg-sub-url": FAKE_BYG_URL,
+                "mihomo-vless-server": FAKE_SERVER,
+                "mihomo-vless-uuid": FAKE_UUID,
+            }
+        )
         proc = self.run_render(self.output)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         raw = self.output.read_text(encoding="utf-8")
         parsed = yaml.safe_load(raw)
-        self.assertEqual(set(parsed["proxy-providers"]), {"Flower", "BYG", "TAG"})
+        self.assertNotIn("proxies", parsed)
         self.assertNotIn("007VPN", raw)
+        self.assertIn("mihomo-vless-public-key", proc.stderr)
+        self.assertIn("mihomo-vless-short-id", proc.stderr)
         self.assert_no_secrets(proc.stdout, proc.stderr)
 
-    def test_missing_tag_entry_omitted(self):
-        data = self.full_data()
-        del data["tag-sub-url"]
-        self.write_data(data)
-        proc = self.run_render(self.output)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        raw = self.output.read_text(encoding="utf-8")
-        parsed = yaml.safe_load(raw)
-        self.assertEqual(set(parsed["proxy-providers"]), {"Flower", "BYG", "007VPN"})
-        self.assertNotIn("TAG", raw)
-        self.assert_no_secrets(proc.stdout, proc.stderr)
-
-    def test_empty_or_whitespace_tag_omitted(self):
-        for value in ("", "   "):
-            with self.subTest(value=value):
-                data = self.full_data()
-                data["tag-sub-url"] = value
-                self.write_data(data)
+    def test_rbw_global_error_not_treated_as_missing(self):
+        cases = (
+            ("Error: the client is locked\n", "锁定"),
+            ("Error: failed to connect to server\n", "失败"),
+        )
+        for message, expected in cases:
+            with self.subTest(message=message):
                 if self.output.exists():
                     self.output.unlink()
-                proc = self.run_render(self.output)
-                self.assertEqual(proc.returncode, 0, proc.stderr)
-                raw = self.output.read_text(encoding="utf-8")
-                parsed = yaml.safe_load(raw)
-                self.assertEqual(
-                    set(parsed["proxy-providers"]), {"Flower", "BYG", "007VPN"}
+                self.write_data(self.full_data())
+                env = dict(os.environ)
+                env["MOCK_RBW_DATA"] = str(self.data_file)
+                env["MOCK_RBW_ERROR_KEY"] = "tag-sub-url"
+                env["MOCK_RBW_ERROR_MSG"] = message
+                args = [
+                    sys.executable,
+                    str(RENDER_SCRIPT),
+                    "-o",
+                    str(self.output),
+                    "--rbw-bin",
+                    str(self.rbw),
+                ]
+                proc = subprocess.run(
+                    args,
+                    capture_output=True,
+                    text=True,
+                    env=env,
+                    cwd=str(REPO_ROOT),
+                    check=False,
                 )
-                self.assertNotIn("TAG", raw)
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertFalse(self.output.exists())
+                self.assertIn(expected, proc.stderr)
+                self.assertNotIn("Traceback", proc.stderr)
                 self.assert_no_secrets(proc.stdout, proc.stderr)
-
-    def test_newline_in_tag_rejected(self):
-        data = self.full_data()
-        data["tag-sub-url"] = FAKE_TAG_URL + "\nextra-line"
-        self.write_data(data)
-        proc = self.run_render(self.output)
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertFalse(self.output.exists())
-        self.assertIn("tag-sub-url", proc.stderr)
-        self.assert_no_secrets(proc.stdout, proc.stderr)
-
-    def test_rbw_global_error_on_tag_not_treated_as_missing(self):
-        self.write_data(self.full_data())
-        env = dict(os.environ)
-        env["MOCK_RBW_DATA"] = str(self.data_file)
-        env["MOCK_RBW_ERROR_KEY"] = "tag-sub-url"
-        env["MOCK_RBW_ERROR_MSG"] = "Error: the client is locked\n"
-        args = [
-            sys.executable,
-            str(RENDER_SCRIPT),
-            "-o",
-            str(self.output),
-            "--rbw-bin",
-            str(self.rbw),
-        ]
-        proc = subprocess.run(
-            args,
-            capture_output=True,
-            text=True,
-            env=env,
-            cwd=str(REPO_ROOT),
-            check=False,
-        )
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertFalse(self.output.exists())
-        self.assertIn("锁定", proc.stderr)
-        self.assertNotIn("Traceback", proc.stderr)
-        self.assert_no_secrets(proc.stdout, proc.stderr)
-
-    def test_missing_byg_entry_omitted(self):
-        data = self.full_data()
-        del data["byg-sub-url"]
-        self.write_data(data)
-        proc = self.run_render(self.output)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        raw = self.output.read_text(encoding="utf-8")
-        parsed = yaml.safe_load(raw)
-        self.assertEqual(
-            set(parsed["proxy-providers"]), {"Flower", "TAG", "007VPN"}
-        )
-        self.assertNotIn("BYG", raw)
-        self.assertLess(raw.index("Flower:"), raw.index("TAG:"))
-        self.assertIn("Flower", proc.stdout)
-        self.assertNotIn("BYG", proc.stdout)
-        self.assert_no_secrets(proc.stdout, proc.stderr)
-
-    def test_empty_or_whitespace_byg_omitted(self):
-        for value in ("", "   ", "\t"):
-            with self.subTest(value=value):
-                data = self.full_data()
-                data["byg-sub-url"] = value
-                self.write_data(data)
-                if self.output.exists():
-                    self.output.unlink()
-                proc = self.run_render(self.output)
-                self.assertEqual(proc.returncode, 0, proc.stderr)
-                raw = self.output.read_text(encoding="utf-8")
-                parsed = yaml.safe_load(raw)
-                self.assertEqual(
-                    set(parsed["proxy-providers"]), {"Flower", "TAG", "007VPN"}
-                )
-                self.assertNotIn("BYG", raw)
-                self.assertNotIn("BYG", proc.stdout)
-                self.assert_no_secrets(proc.stdout, proc.stderr)
-
-    def test_newline_in_byg_rejected(self):
-        data = self.full_data()
-        data["byg-sub-url"] = FAKE_BYG_URL + "\nextra-line"
-        self.write_data(data)
-        proc = self.run_render(self.output)
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertFalse(self.output.exists())
-        self.assertIn("byg-sub-url", proc.stderr)
-        self.assert_no_secrets(proc.stdout, proc.stderr)
-
-    def test_rbw_global_error_on_byg_not_treated_as_missing(self):
-        self.write_data(self.full_data())
-        env = dict(os.environ)
-        env["MOCK_RBW_DATA"] = str(self.data_file)
-        env["MOCK_RBW_ERROR_KEY"] = "byg-sub-url"
-        env["MOCK_RBW_ERROR_MSG"] = "Error: the client is locked\n"
-        args = [
-            sys.executable,
-            str(RENDER_SCRIPT),
-            "-o",
-            str(self.output),
-            "--rbw-bin",
-            str(self.rbw),
-        ]
-        proc = subprocess.run(
-            args,
-            capture_output=True,
-            text=True,
-            env=env,
-            cwd=str(REPO_ROOT),
-            check=False,
-        )
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertFalse(self.output.exists())
-        self.assertIn("锁定", proc.stderr)
-        self.assertNotIn("Traceback", proc.stderr)
-        self.assert_no_secrets(proc.stdout, proc.stderr)
 
     def test_missing_rbw_binary(self):
         self.write_data(self.full_data())
@@ -483,40 +454,6 @@ class RenderStashPrivateTest(unittest.TestCase):
         self.assertIn("rbw", proc.stderr)
         self.assertNotIn("Traceback", proc.stderr)
         self.assert_no_secrets(proc.stdout, proc.stderr)
-
-    def test_rbw_global_error_not_treated_as_missing(self):
-        self.write_data(self.full_data())
-        cases = (
-            ("Error: the client is locked\n", "锁定"),
-            ("Error: failed to connect to server\n", "失败"),
-        )
-        for message, expected in cases:
-            with self.subTest(message=message):
-                env = dict(os.environ)
-                env["MOCK_RBW_DATA"] = str(self.data_file)
-                env["MOCK_RBW_ERROR_KEY"] = "007vpn-sub-url"
-                env["MOCK_RBW_ERROR_MSG"] = message
-                args = [
-                    sys.executable,
-                    str(RENDER_SCRIPT),
-                    "-o",
-                    str(self.output),
-                    "--rbw-bin",
-                    str(self.rbw),
-                ]
-                proc = subprocess.run(
-                    args,
-                    capture_output=True,
-                    text=True,
-                    env=env,
-                    cwd=str(REPO_ROOT),
-                    check=False,
-                )
-                self.assertNotEqual(proc.returncode, 0)
-                self.assertFalse(self.output.exists())
-                self.assertIn(expected, proc.stderr)
-                self.assertNotIn("Traceback", proc.stderr)
-                self.assert_no_secrets(proc.stdout, proc.stderr)
 
 
 if __name__ == "__main__":

@@ -48,11 +48,10 @@ dns:
     - https://1.12.12.12/dns-query
 
 proxy-providers:
-  Flowercloud:
+  Provider1:
     url: "YOUR_SUBSCRIPTION_URL_1"
     type: http
     interval: 14400
-    icon: "https://raw.githubusercontent.com/bbq191/my-rules/main/icons/Policy-Provider/Flowercloud.png"
     health-check:
       enable: true
       url: https://www.gstatic.com/generate_204
@@ -109,6 +108,12 @@ proxy-groups:
     icon: "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/Stream.png"
 
   # 厂商
+  # Gemini 独立分流，默认香港；香港节点未解锁时可在面板改选其他地区
+  - name: Gemini
+    type: select
+    proxies: [香港, 美国, 日本, 新加坡, 台湾, 全部节点]
+    icon: "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/Gemini.png"
+
   - name: AI
     type: select
     proxies: [美国, 日本, 新加坡, 台湾, 全部节点]
@@ -220,6 +225,9 @@ rule-providers:
   private_domain:
     <<: *domain
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs"
+  gemini_domain:
+    <<: *domain
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geosite/google-gemini.mrs"
   ai_domain:
     <<: *domain
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.mrs"
@@ -348,6 +356,9 @@ rules:
   # DeepSeek 是国内直连 API，必须在 ai_domain 之前抢先直连，
   # 否则被 category-ai-!cn 命中后绕道境外，又慢又不稳定
   - DOMAIN-SUFFIX,deepseek.com,国内
+  # Gemini 须先于 ai_domain，否则会被 category-ai-!cn 截进 AI 组
+  - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,gemini_domain)),REJECT
+  - RULE-SET,gemini_domain,Gemini
   # AI 域名走 QUIC 时，若不覆盖目标会按 IP 误匹配；拒绝其 UDP/443，让客户端回退 TCP
   - AND,((NETWORK,UDP),(DST-PORT,443),(RULE-SET,ai_domain)),REJECT
   - RULE-SET,ai_domain,AI

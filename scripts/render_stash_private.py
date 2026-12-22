@@ -17,28 +17,26 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-FLOWER_KEY = "flower-sub-url"
 BYG_KEY = "byg-sub-url"
 TAG_KEY = "tag-sub-url"
 VPN007_KEY = "007vpn-sub-url"
+SUBSCRIPTION_KEYS = (BYG_KEY, TAG_KEY, VPN007_KEY)
 VLESS_KEYS = (
     "mihomo-vless-server",
     "mihomo-vless-uuid",
     "mihomo-vless-public-key",
     "mihomo-vless-short-id",
 )
-ALL_KEYS = (FLOWER_KEY, BYG_KEY, TAG_KEY, VPN007_KEY) + VLESS_KEYS
+ALL_KEYS = SUBSCRIPTION_KEYS + VLESS_KEYS
 
 PROVIDER_ICONS = {
-    "Flower": "https://raw.githubusercontent.com/bbq191/my-rules/main/icons/Policy-Provider/Flowercloud.png",
     "BYG": "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/Cloud.png",
     "TAG": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TAG.png",
     "007VPN": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png",
 }
 HEALTH_CHECK_URL = "https://www.gstatic.com/generate_204"
-# 仅 Flower 懒加载并周期检查；BYG、TAG 与 007VPN 关闭后台检查，按需在客户端手动测速
+# BYG、TAG 与 007VPN 均关闭后台检查，按需在客户端手动测速
 HEALTH_CHECK = {
-    "Flower": f"{{enable: true, url: {HEALTH_CHECK_URL}, interval: 1800, lazy: true}}",
     "BYG": f"{{enable: false, url: {HEALTH_CHECK_URL}, interval: 1800}}",
     "TAG": f"{{enable: false, url: {HEALTH_CHECK_URL}, interval: 1800}}",
     "007VPN": f"{{enable: false, url: {HEALTH_CHECK_URL}, interval: 1800}}",
@@ -146,21 +144,16 @@ def render_override(values):
         "category: 节点订阅",
         "",
         "proxy-providers: #!replace",
-        render_provider("Flower", values[FLOWER_KEY]),
     ]
-    rendered = ["Flower"]
-
-    if is_present(values, BYG_KEY):
-        lines.append(render_provider("BYG", values[BYG_KEY]))
-        rendered.append("BYG")
-
-    if is_present(values, TAG_KEY):
-        lines.append(render_provider("TAG", values[TAG_KEY]))
-        rendered.append("TAG")
-
-    if is_present(values, VPN007_KEY):
-        lines.append(render_provider("007VPN", values[VPN007_KEY]))
-        rendered.append("007VPN")
+    rendered = []
+    for name, key in (
+        ("BYG", BYG_KEY),
+        ("TAG", TAG_KEY),
+        ("007VPN", VPN007_KEY),
+    ):
+        if is_present(values, key):
+            lines.append(render_provider(name, values[key]))
+            rendered.append(name)
 
     missing_vless = [key for key in VLESS_KEYS if not is_present(values, key)]
     if not missing_vless:
@@ -249,8 +242,11 @@ def main(argv=None):
 
     try:
         values = collect_values(rbw_bin)
-        if not is_present(values, FLOWER_KEY):
-            raise RenderError(f"缺少必填条目 {FLOWER_KEY}（不存在或为空）")
+        if not any(is_present(values, key) for key in SUBSCRIPTION_KEYS):
+            raise RenderError(
+                "缺少可用订阅条目，至少需要以下之一（不存在或为空）："
+                + "、".join(SUBSCRIPTION_KEYS)
+            )
         content, rendered, missing_vless = render_override(values)
         atomic_write(output, content)
     except RenderError as exc:
