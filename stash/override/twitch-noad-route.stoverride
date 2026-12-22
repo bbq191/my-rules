@@ -7,15 +7,16 @@ desc: |-
   Twitch 直播去广告路线 A（实验），只做无 MitM 的地区分流：
   - gql.twitch.tv、usher.ttvnw.net 与 playlist.live-video.net / playlist.ttvnw.net 的播放列表走 Twitch-NoAd；
   - 不包含 ttvnw.net 的泛域名，也不代理实际视频分片 CDN。
-  Twitch-NoAd 引用主配置里已有的「全部节点」，请自行在其中选择少广告地区节点；
+  Twitch-NoAd 从当前可用节点中筛选，排除 direct 与信息节点，请自行选择少广告地区节点；
   公开资料里俄/韩节点常被限制到 720p，请避开。效果取决于出口地区，未真机验证。
   关闭本覆写即可回退。
 category: 去广告
 proxy-groups:
   - name: Twitch-NoAd
     type: select
-    proxies:
-      - 全部节点
+    include-all: true
+    exclude-type: direct
+    filter: '(?i)^(?!.*(?:失联|自动|最优|网站|地址|剩余|过期|时间|有效|官网|到期|expire|traffic)).*'
 rules:
   - DOMAIN,gql.twitch.tv,Twitch-NoAd
   - DOMAIN,usher.ttvnw.net,Twitch-NoAd

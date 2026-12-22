@@ -654,7 +654,10 @@ check("路线 A Stash 覆写：YAML 合法、策略组与规则符合要求", fu
     "group = data['proxy-groups'][0]",
     "assert group['name'] == 'Twitch-NoAd'",
     "assert group['type'] == 'select'",
-    "assert group['proxies'] == ['全部节点']",
+    "assert group['include-all'] is True",
+    "assert group['exclude-type'] == 'direct'",
+    "assert group['filter'] == '(?i)^(?!.*(?:失联|自动|最优|网站|地址|剩余|过期|时间|有效|官网|到期|expire|traffic)).*'",
+    "assert 'proxies' not in group",
     "assert data['rules'] == ['DOMAIN,gql.twitch.tv,Twitch-NoAd', 'DOMAIN,usher.ttvnw.net,Twitch-NoAd', 'DOMAIN-SUFFIX,playlist.live-video.net,Twitch-NoAd', 'DOMAIN-SUFFIX,playlist.ttvnw.net,Twitch-NoAd']",
     "print('yaml-ok')"
   ].join("\n"));

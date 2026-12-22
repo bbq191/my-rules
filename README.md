@@ -111,7 +111,7 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/stash/override/twitch-noa
 
 Quantumult X：把列表加到 `[filter_remote]`，用 `force-policy=<你的少广告地区节点或策略组>` 指定出口。条目里的 `Twitch-NoAd` 会被 `force-policy` 覆盖；主配置没有这个策略组，也不要为此改 `qx.conf`。公开资料里俄/韩节点常被限制到 720p，请避开。
 
-Stash：添加该覆写后，在新增的 `Twitch-NoAd` 组里手动选择少广告地区节点（候选来自已有的「全部节点」）。
+Stash：添加该覆写后，在新增的 `Twitch-NoAd` 组里手动选择少广告地区节点（候选为排除 direct 与信息节点后的全部可用节点）。
 
 ### 路线 B：MitM 明文实验脚本
 
@@ -174,23 +174,23 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/stash/override/jd-splash-
 
 ## 策略组
 
-三套配置（QX、Stash、mihomo）的策略组一致。香港 / 台湾 / 日本 / 美国 / 新加坡五地区手动选择节点（QX `static`，Stash / mihomo `select`），其余功能组也为手动选择；仅「自动选择」按延迟选优（QX `url-latency-benchmark`，Stash / mihomo `url-test`，每 600 秒测一次，容差 50ms 防止频繁切换）。
+三套配置（QX、Stash、mihomo）的策略组一致。香港 / 台湾 / 日本 / 美国 / 新加坡五地区手动选择节点（QX `static`，Stash / mihomo `select`），其余功能组也为手动选择；原「自动选择」与「全部节点」两组已注释停用，配置中保留注释。
 
 | 分组 | 策略组 | 候选 | 说明 |
 |---|---|---|---|
 | 地区 | 香港 / 台湾 / 日本 / 美国 / 新加坡 | 按国旗 emoji、中文、带边界的英文缩写过滤订阅节点，先排除剩余流量、到期等信息节点 | 正则已避开 `us` 命中 Australia、`tw` 命中 Network 之类的子串误匹配 |
 | 地区 | 其它地区 | 不属于上述五地的节点 | 仅 Stash / mihomo，作为 OutSide 的候选 |
-| 地区 | 自动选择 / 全部节点 | 排除信息节点后的全部节点；自动选择另排除 direct 与 hysteria2（避免批量并发 UDP 测速触发限流） | 前者自动选优，后者手动挑单个节点 |
-| 兜底 | OutSide | 五地、其它地区、自动选择、全部节点 | 非中国域名与最终兜底（QX `final`、Stash / mihomo `MATCH`） |
-| 国内 | 国内 | DIRECT / 全部节点 | CN 域名与 IP、DeepSeek、国内游戏服 |
-| 厂商 | Gemini | 香港、美国、日本、新加坡、台湾、全部节点 | 独立分流，默认香港；香港节点未解锁时可改选其它地区 |
-| 厂商 | AI | 美国、日本、新加坡、台湾、全部节点 | OpenAI / Claude 均不对香港开放，故不含香港 |
-| 厂商 | Github / Apple / Microsoft / Google | 美国、香港为主；Apple / Microsoft 默认 DIRECT，Github 含 DIRECT | |
+| 地区 | 自动选择 / 全部节点 | 已注释停用 | 原候选为排除信息节点后的全部节点，自动选择另排除 direct 与 hysteria2；已随 mihomo 精简注释停用 |
+| 兜底 | OutSide | 五地、其它地区 | 非中国域名与最终兜底（QX `final`、Stash / mihomo `MATCH`）；QX 无「其它地区」 |
+| 国内 | 国内 | DIRECT | CN 域名与 IP、DeepSeek、国内游戏服 |
+| 厂商 | Gemini | 香港 | 独立分流，固定香港 |
+| 厂商 | AI | 美国、日本、新加坡 | OpenAI / Claude 均不对香港开放，故不含香港 |
+| 厂商 | Github / Apple / Microsoft / Google | Github：香港、美国、日本、DIRECT；Apple / Microsoft：DIRECT、美国、香港；Google：美国、香港、日本、台湾 | Apple / Microsoft 默认 DIRECT |
 | 社交 | Telegram | 新加坡、香港、日本 | |
 | 流媒体 | TikTok | 日本、新加坡、台湾、美国 | 不对中国大陆及香港提供服务 |
-| 流媒体 | YouTube / GlobalMedia | 美国、香港、日本等 | Stash / mihomo 的 GlobalMedia 覆盖 Netflix、Disney+、HBO、Prime Video、Spotify；QX 用 GlobalMedia.list，范围更广 |
+| 流媒体 | YouTube / GlobalMedia | YouTube：美国、香港、日本、新加坡；GlobalMedia：美国、香港、日本、台湾、新加坡 | Stash / mihomo 的 GlobalMedia 覆盖 Netflix、Disney+、HBO、Prime Video、Spotify；QX 用 GlobalMedia.list，范围更广 |
 | 游戏 | Games / 巴哈姆特 | Games 含 DIRECT | Steam 国区 CDN 等国内游戏域名先走「国内」 |
-| 广告 | Advertising | REJECT / DIRECT | Stash 与 mihomo 有此组，QX 直接 reject |
+| 广告 | Advertising | REJECT | Stash 与 mihomo 有此组，QX 直接 reject |
 
 ## 规则匹配顺序
 
@@ -231,9 +231,9 @@ QX 的 `[filter_local]` 永远先于 `[filter_remote]` 匹配，所以两段的�
 | QX 广告用 AdvertisingLite | 全量版 28 万条，iOS 启动与内存开销明显；Lite 约 3.8 万条，牺牲长尾域名 |
 | QX `fallback_udp_policy=direct` | 默认 reject 会丢弃命中不支持 UDP 节点的流量，游戏与语音不可用；代价是同一目标 TCP / UDP 源地址不同 |
 | 订阅 `proxy: DIRECT`（Stash） | 订阅更新不经代理，代理失效时仍能刷新 |
-| 五地区组手动选择 | 香港 / 台湾 / 日本 / 美国 / 新加坡由 `select`（QX `static`）手动指定，避免节点延迟接近时来回切换导致出口 IP 频繁变化；节点失效不会自动切走，需在面板里改选。仅「自动选择」用 `url-test` / `url-latency-benchmark`（600 秒 / 容差 50ms），AI 若频繁要求重新验证，在「全部节点」里固定一个 |
+| 五地区组手动选择 | 香港 / 台湾 / 日本 / 美国 / 新加坡由 `select`（QX `static`）手动指定，避免节点延迟接近时来回切换导致出口 IP 频繁变化；节点失效不会自动切走，需在面板里改选。原「自动选择」用 `url-test` / `url-latency-benchmark`（600 秒 / 容差 50ms），「全部节点」手动挑单个节点，两组已随 mihomo 精简注释停用 |
 | AI 组不含香港 | OpenAI / Claude 均不对香港开放 |
-| Gemini 独立策略组且默认香港 | 单独分流，默认走香港节点；香港节点未解锁时可在面板改选美国 / 日本 / 新加坡 / 台湾 / 全部节点。Stash 用 MetaCubeX `google-gemini.mrs` 规则集插在 `ai_domain` 之前（避免被 `category-ai-!cn` 截进 AI 组），QX 用 blackmatrix7 `Gemini.list` |
+| Gemini 独立策略组且仅香港 | 单独分流，固定走香港节点。Stash 用 MetaCubeX `google-gemini.mrs` 规则集插在 `ai_domain` 之前（避免被 `category-ai-!cn` 截进 AI 组），QX 用 blackmatrix7 `Gemini.list` |
 | QX 屏蔽 HTTPDNS，Stash 已对齐、mihomo 不做 | QX 无嗅探，App 用 HTTPDNS 直连 IP 会绕过域名分流与 MitM；Stash 通过 `BlockHttpDNS` 规则集（含 IP-CIDR，必须 `no-resolve`）对齐。mihomo 开了 sniffer，能从 TLS SNI 还原域名，仍保持原样；该规则集列入同步检查的 Stash 专属白名单 |
 | QX `udp_drop_list = 443`，Stash 已对齐全局丢弃 UDP 443 | 丢弃 QUIC，让 YouTube 等回落 TCP，MitM 去广告才生效；按端口全局生效，代价是国内直连的 HTTP/3 也会回落 TCP，使用 UDP 443 的游戏 / 应用也会受影响。桌面 mihomo 不做 MitM，仍保持原样，该规则列入同步检查的 Stash 专属白名单 |
 | Stash `ai_domain` 的 UDP 443 丢弃 | 对 `ai_domain` 的 UDP 443 使用 `REJECT`（与 mihomo 相同），促使回退 TCP，且 TLS/QUIC 嗅探开启 `override-destination`，以免嗅探到域名后仍按 IP 匹配 |
@@ -272,7 +272,8 @@ https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/
 | 策略组 | HOMOMIX（Stash / mihomo） | Qure（QX） |
 |---|---|---|
 | 香港 / 台湾 / 日本 / 美国 / 新加坡 | Hong_Kong / Taiwan_Province / Japan / USA / Singapore | Hong_Kong / Taiwan / Japan / United_States / Singapore |
-| 全部节点 / 自动选择 / OutSide / 其它地区 / 国内 | Global / Fast / GFW / Other / China | Global / Auto / Final / 无 / China |
+| 全部节点 / 自动选择（已注释停用） | Global / Fast | Global / Auto |
+| OutSide / 其它地区 / 国内 | GFW / Other / China | Final / 无 / China |
 | GlobalMedia / YouTube / TikTok | Stream / YouTube / TikTok | Streaming / YouTube / TikTok |
 | AI / Github / Apple / Microsoft / Google | AI / GitHub / Apple / Microsoft / Google | 同名 |
 | Gemini | Gemini（独立策略组） | 暂复用 `AI.png` |
