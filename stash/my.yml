@@ -108,10 +108,10 @@ proxy-groups:
     icon: "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/Stream.png"
 
   # 厂商
-  # Gemini 独立分流，默认香港（候选仅香港）
+  # Gemini 独立分流，默认香港；香港节点未解锁时可在面板改选美国
   - name: Gemini
     type: select
-    proxies: [香港]
+    proxies: [香港, 美国]
     icon: "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/Gemini.png"
 
   - name: AI
@@ -195,7 +195,7 @@ proxy-groups:
   # - name: 自动选择
   #   type: url-test
   #   include-all: true
-  #   # 排除 hysteria2：避免切到自动选择时批量并发 UDP 测速触发限流；手动地区分组仍保留全部 007VPN 节点
+  #   # 排除 hysteria2：避免切到自动选择时批量并发 UDP 测速触发限流；手动地区分组仍保留全部 VPN07 节点
   #   exclude-type: "direct|hysteria2"
   #   filter: '(?i)^(?!.*(?:失联|自动|最优|网站|地址|剩余|过期|时间|有效|官网|到期|expire|traffic)).*'
   #   interval: 600
@@ -336,8 +336,6 @@ rules:
   - DOMAIN-SUFFIX,pathofexile.com,Games
   - DOMAIN-SUFFIX,poecdn.com,Games
   - DOMAIN-SUFFIX,grindinggear.com,Games
-  - DOMAIN-SUFFIX,gryphline.com,Games
-  - DOMAIN-SUFFIX,astral-vector.com,国内
 
   - DOMAIN-SUFFIX,local,DIRECT
   - RULE-SET,private_ip,DIRECT,no-resolve

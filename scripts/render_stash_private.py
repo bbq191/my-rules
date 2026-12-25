@@ -18,9 +18,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 BYG_KEY = "byg-sub-url"
-TAG_KEY = "tag-sub-url"
-VPN007_KEY = "007vpn-sub-url"
-SUBSCRIPTION_KEYS = (BYG_KEY, TAG_KEY, VPN007_KEY)
+VPN07_KEY = "vpn07-sub-url"
+# TAG / tag-sub-url 已随 dotfiles 模板停用，不再读取，避免把停用订阅渲染进私有覆写
+SUBSCRIPTION_KEYS = (BYG_KEY, VPN07_KEY)
 VLESS_KEYS = (
     "mihomo-vless-server",
     "mihomo-vless-uuid",
@@ -31,15 +31,13 @@ ALL_KEYS = SUBSCRIPTION_KEYS + VLESS_KEYS
 
 PROVIDER_ICONS = {
     "BYG": "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/Cloud.png",
-    "TAG": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TAG.png",
-    "007VPN": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png",
+    "VPN07": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png",
 }
 HEALTH_CHECK_URL = "https://www.gstatic.com/generate_204"
-# BYG、TAG 与 007VPN 均关闭后台检查，按需在客户端手动测速
+# BYG 与 VPN07 均关闭后台检查，按需在客户端手动测速
 HEALTH_CHECK = {
     "BYG": f"{{enable: false, url: {HEALTH_CHECK_URL}, interval: 1800}}",
-    "TAG": f"{{enable: false, url: {HEALTH_CHECK_URL}, interval: 1800}}",
-    "007VPN": f"{{enable: false, url: {HEALTH_CHECK_URL}, interval: 1800}}",
+    "VPN07": f"{{enable: false, url: {HEALTH_CHECK_URL}, interval: 1800}}",
 }
 VLESS_NAME = "美国自用 专线 1"
 
@@ -148,8 +146,7 @@ def render_override(values):
     rendered = []
     for name, key in (
         ("BYG", BYG_KEY),
-        ("TAG", TAG_KEY),
-        ("007VPN", VPN007_KEY),
+        ("VPN07", VPN07_KEY),
     ):
         if is_present(values, key):
             lines.append(render_provider(name, values[key]))

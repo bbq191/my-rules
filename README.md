@@ -62,8 +62,8 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/
 
 1. 在 Stash「配置」中以 URL 方式添加 `stash/my.yml`。
 2. 节点订阅推荐用本机 `scripts/render_stash_private.py` 从 Bitwarden（`rbw`）渲染生成仓库外的私有覆写 `~/Downloads/stash-private-nodes.stoverride`：
-   - 复用 `byg-sub-url`（BYG 订阅）、`tag-sub-url`（TAG 订阅）、`007vpn-sub-url`（007VPN 订阅）三个可选订阅条目，三者至少需要一个；另有可选的 VLESS 四项 `mihomo-vless-server` / `mihomo-vless-uuid` / `mihomo-vless-public-key` / `mihomo-vless-short-id`。按 `BYG` → `TAG` → `007VPN` 顺序渲染存在的订阅；条目缺失、为空字符串或纯空白时省略对应 provider，三者全部缺失或全为空时报错退出。VLESS 四项齐全时附带自用节点「美国自用 专线 1」，缺项则省略 `proxies`。
-   - 健康检查策略：`BYG`、`TAG` 与 `007VPN` 全部关闭后台健康检查（`enable: false`），避免高频并发测速触发路由器/宽带 UDP 限流与耗电，需要时在客户端手动测速。
+   - 复用 `byg-sub-url`（BYG 订阅）与 `vpn07-sub-url`（VPN07 订阅）两个可选订阅条目，二者至少需要一个；`TAG` / `tag-sub-url` 已随 dotfiles 模板停用，脚本不再读取。另有可选的 VLESS 四项 `mihomo-vless-server` / `mihomo-vless-uuid` / `mihomo-vless-public-key` / `mihomo-vless-short-id`。按 `BYG` → `VPN07` 顺序渲染存在的订阅；条目缺失、为空字符串或纯空白时省略对应 provider，二者全部缺失或全为空时报错退出。VLESS 四项齐全时附带自用节点「美国自用 专线 1」，缺项则省略 `proxies`。
+   - 健康检查策略：`BYG` 与 `VPN07` 全部关闭后台健康检查（`enable: false`），避免高频并发测速触发路由器/宽带 UDP 限流与耗电，需要时在客户端手动测速。
    - 生成的覆写用 `proxy-providers: #!replace` 整段替换主配置的占位符 `proxy-providers`，文件权限固定为 `0600`，拒绝写入本仓库目录，stdout / stderr 不打印订阅地址或节点参数。输出含明文机密，不要提交或分享。
    - 不要从 iPhone「文件」App 直接分享给 Stash，否则会被当作一条新配置文件导入；改为在 Stash「覆写 → + → 从 URL 安装」，可在本机 `~/Downloads` 临时运行 `python3 -m http.server 8000` 提供文件（装完即关），或选「新建本地覆写」粘贴全文。导入后启用该覆写。首次导入远程 `stash/my.yml` 时，覆写生效前会提示 `YOUR_SUBSCRIPTION_URL_*` 占位符拉取失败，属正常现象。
    - 备选：仍可手改 `proxy-providers` 下 `Provider1` / `Provider2` 的 `YOUR_SUBSCRIPTION_URL_1` / `YOUR_SUBSCRIPTION_URL_2` 占位；只有一个机场时删掉 `Provider2` 整段。
@@ -185,7 +185,7 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/stash/override/jd-splash-
 | 地区 | 自动选择 / 全部节点 | 已注释停用 | 原候选为排除信息节点后的全部节点，自动选择另排除 direct 与 hysteria2；已随 mihomo 精简注释停用 |
 | 兜底 | OutSide | 五地、其它地区 | 非中国域名与最终兜底（QX `final`、Stash / mihomo `MATCH`）；QX 无「其它地区」 |
 | 国内 | 国内 | DIRECT | CN 域名与 IP、DeepSeek、国内游戏服 |
-| 厂商 | Gemini | 香港 | 独立分流，固定香港 |
+| 厂商 | Gemini | 香港、美国 | 独立分流，默认香港；香港未解锁时可改选美国 |
 | 厂商 | AI | 美国、日本、新加坡 | OpenAI / Claude 均不对香港开放，故不含香港 |
 | 厂商 | Github / Apple / Microsoft / Google | Github：香港、美国、日本、DIRECT；Apple / Microsoft：DIRECT、美国、香港；Google：美国、香港、日本、台湾 | Apple / Microsoft 默认 DIRECT |
 | 社交 | Telegram | 新加坡、香港、日本 | |
@@ -235,7 +235,7 @@ QX 的 `[filter_local]` 永远先于 `[filter_remote]` 匹配，所以两段的�
 | 订阅 `proxy: DIRECT`（Stash） | 订阅更新不经代理，代理失效时仍能刷新 |
 | 五地区组手动选择 | 香港 / 台湾 / 日本 / 美国 / 新加坡由 `select`（QX `static`）手动指定，避免节点延迟接近时来回切换导致出口 IP 频繁变化；节点失效不会自动切走，需在面板里改选。原「自动选择」用 `url-test` / `url-latency-benchmark`（600 秒 / 容差 50ms），「全部节点」手动挑单个节点，两组已随 mihomo 精简注释停用 |
 | AI 组不含香港 | OpenAI / Claude 均不对香港开放 |
-| Gemini 独立策略组且仅香港 | 单独分流，固定走香港节点。Stash 用 MetaCubeX `google-gemini.mrs` 规则集插在 `ai_domain` 之前（避免被 `category-ai-!cn` 截进 AI 组），QX 用 blackmatrix7 `Gemini.list` |
+| Gemini 独立策略组，默认香港并保留美国备选 | 单独分流，默认走香港节点，香港未解锁时可改选美国。Stash 用 MetaCubeX `google-gemini.mrs` 规则集插在 `ai_domain` 之前（避免被 `category-ai-!cn` 截进 AI 组），QX 用 blackmatrix7 `Gemini.list` |
 | QX 屏蔽 HTTPDNS，Stash 已对齐、mihomo 不做 | QX 无嗅探，App 用 HTTPDNS 直连 IP 会绕过域名分流与 MitM；Stash 通过 `BlockHttpDNS` 规则集（含 IP-CIDR，必须 `no-resolve`）对齐。mihomo 开了 sniffer，能从 TLS SNI 还原域名，仍保持原样；该规则集列入同步检查的 Stash 专属白名单 |
 | QX `udp_drop_list = 443`，Stash 已对齐全局丢弃 UDP 443 | 丢弃 QUIC，让 YouTube 等回落 TCP，MitM 去广告才生效；按端口全局生效，代价是国内直连的 HTTP/3 也会回落 TCP，使用 UDP 443 的游戏 / 应用也会受影响。桌面 mihomo 不做 MitM，仍保持原样，该规则列入同步检查的 Stash 专属白名单 |
 | Stash `ai_domain` 的 UDP 443 丢弃 | 对 `ai_domain` 的 UDP 443 使用 `REJECT`（与 mihomo 相同），促使回退 TCP，且 TLS/QUIC 嗅探开启 `override-destination`，以免嗅探到域名后仍按 IP 匹配 |

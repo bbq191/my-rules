@@ -18,6 +18,7 @@ RENDER_SCRIPT = SCRIPTS_DIR / "render_stash_private.py"
 FAKE_BYG_URL = "https://byg.invalid/sub?token=FAKE-BYG-TOKEN"
 FAKE_TAG_URL = "https://tag.invalid/sub?token=FAKE-TAG-TOKEN"
 FAKE_007_URL = "https://vpn007.invalid/sub?token=FAKE-007-TOKEN"
+FAKE_VPN07_URL = "https://vpn07.invalid/sub?token=FAKE-VPN07-TOKEN"
 FAKE_SERVER = "203.0.113.77"
 FAKE_UUID = "11111111-2222-3333-4444-555555555555"
 FAKE_PUBLIC_KEY = "FAKE-PUBLIC-KEY-abcdefghijklmnop"
@@ -25,24 +26,27 @@ FAKE_SHORT_ID = "deadbeef"
 SECRETS = (
     FAKE_BYG_URL,
     FAKE_TAG_URL,
+    FAKE_VPN07_URL,
     FAKE_007_URL,
     FAKE_UUID,
     FAKE_PUBLIC_KEY,
     FAKE_SHORT_ID,
     "FAKE-BYG-TOKEN",
     "FAKE-TAG-TOKEN",
+    "FAKE-VPN07-TOKEN",
     "FAKE-007-TOKEN",
 )
 EXPECTED_ICONS = {
     "BYG": "https://raw.githubusercontent.com/Vbaethon/HOMOMIX/main/Icon/Color/Cloud.png",
-    "TAG": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TAG.png",
-    "007VPN": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png",
+    "VPN07": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png",
 }
 SUB_KEYS = {
     "BYG": "byg-sub-url",
-    "TAG": "tag-sub-url",
-    "007VPN": "007vpn-sub-url",
+    "VPN07": "vpn07-sub-url",
 }
+# 已停用的订阅：即使 rbw 里仍有条目，也不应被读取或渲染
+DISABLED_TAG_KEY = "tag-sub-url"
+LEGACY_VPN007_KEY = "007vpn-sub-url"
 
 MOCK_RBW = """#!/usr/bin/env python3
 import json
@@ -54,6 +58,10 @@ with open(os.environ["MOCK_RBW_DATA"], encoding="utf-8") as fh:
 if len(sys.argv) < 3 or sys.argv[1] != "get":
     sys.exit(2)
 key = sys.argv[2]
+log_path = os.environ.get("MOCK_RBW_LOG")
+if log_path:
+    with open(log_path, "a", encoding="utf-8") as log:
+        log.write(key + "\\n")
 if key == os.environ.get("MOCK_RBW_ERROR_KEY"):
     sys.stderr.write(os.environ.get("MOCK_RBW_ERROR_MSG", "Error: failed\\n"))
     sys.exit(1)
@@ -74,6 +82,7 @@ class RenderStashPrivateTest(unittest.TestCase):
         self.rbw.chmod(0o755)
         self.data_file = self.tmp_path / "rbw-data.json"
         self.output = self.tmp_path / "out" / "stash-private-nodes.stoverride"
+        self.rbw_log = self.tmp_path / "rbw-log.txt"
 
     def write_data(self, data):
         self.data_file.write_text(
@@ -83,8 +92,9 @@ class RenderStashPrivateTest(unittest.TestCase):
     def full_data(self):
         return {
             "byg-sub-url": FAKE_BYG_URL,
-            "tag-sub-url": FAKE_TAG_URL,
-            "007vpn-sub-url": FAKE_007_URL,
+            DISABLED_TAG_KEY: FAKE_TAG_URL,
+            "vpn07-sub-url": FAKE_VPN07_URL,
+            LEGACY_VPN007_KEY: FAKE_007_URL,
             "mihomo-vless-server": FAKE_SERVER,
             "mihomo-vless-uuid": FAKE_UUID,
             "mihomo-vless-public-key": FAKE_PUBLIC_KEY,
@@ -102,6 +112,7 @@ class RenderStashPrivateTest(unittest.TestCase):
             args.extend(["--rbw-bin", str(self.rbw)])
             env = dict(os.environ)
         env["MOCK_RBW_DATA"] = str(self.data_file)
+        env["MOCK_RBW_LOG"] = str(self.rbw_log)
         env.pop("MOCK_RBW_ERROR_KEY", None)
         env.pop("MOCK_RBW_ERROR_MSG", None)
         if extra_args:
@@ -145,15 +156,15 @@ class RenderStashPrivateTest(unittest.TestCase):
         self.assertEqual(parsed["name"], "private-nodes")
         self.assertEqual(parsed["category"], "节点订阅")
         providers = parsed["proxy-providers"]
-        self.assertEqual(set(providers), {"BYG", "TAG", "007VPN"})
-        self.assertEqual(list(providers), ["BYG", "TAG", "007VPN"])
-        self.assertLess(raw.index("BYG:"), raw.index("TAG:"))
-        self.assertLess(raw.index("TAG:"), raw.index("007VPN:"))
+        self.assertEqual(set(providers), {"BYG", "VPN07"})
+        self.assertEqual(list(providers), ["BYG", "VPN07"])
+        self.assertLess(raw.index("BYG:"), raw.index("VPN07:"))
+        self.assertNotIn("TAG", raw)
+        self.assertNotIn("007VPN", raw)
 
         for name, url in (
             ("BYG", FAKE_BYG_URL),
-            ("TAG", FAKE_TAG_URL),
-            ("007VPN", FAKE_007_URL),
+            ("VPN07", FAKE_VPN07_URL),
         ):
             provider = providers[name]
             self.assertEqual(provider["url"], url)
@@ -163,7 +174,7 @@ class RenderStashPrivateTest(unittest.TestCase):
             self.assertEqual(provider["proxy"], "DIRECT")
             self.assert_health_disabled(provider)
             self.assertNotIn("lazy", provider["health-check"])
-        self.assertEqual(len(set(EXPECTED_ICONS.values())), 3)
+        self.assertEqual(len(set(EXPECTED_ICONS.values())), 2)
         self.assertNotIn("interval: 120", raw)
 
         proxies = parsed["proxies"]
@@ -178,7 +189,7 @@ class RenderStashPrivateTest(unittest.TestCase):
         self.assertEqual(proxy["reality-opts"]["short-id"], FAKE_SHORT_ID)
 
         self.assertIn(str(self.output), proc.stdout)
-        for name in ("BYG", "TAG", "007VPN", "美国自用 专线 1"):
+        for name in ("BYG", "VPN07", "美国自用 专线 1"):
             self.assertIn(name, proc.stdout)
         self.assert_no_secrets(proc.stdout, proc.stderr)
 
@@ -194,51 +205,70 @@ class RenderStashPrivateTest(unittest.TestCase):
         self.assertNotIn("proxies", parsed)
         self.assert_no_secrets(proc.stdout, proc.stderr)
 
-    def test_only_tag_subscription(self):
-        self.write_data({"tag-sub-url": FAKE_TAG_URL})
+    def test_only_disabled_tag_subscription_is_rejected(self):
+        self.write_data({DISABLED_TAG_KEY: FAKE_TAG_URL})
         proc = self.run_render(self.output)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        parsed = yaml.safe_load(self.output.read_text(encoding="utf-8"))
-        self.assertEqual(parsed["category"], "节点订阅")
-        self.assertEqual(list(parsed["proxy-providers"]), ["TAG"])
-        self.assertEqual(parsed["proxy-providers"]["TAG"]["url"], FAKE_TAG_URL)
-        self.assert_health_disabled(parsed["proxy-providers"]["TAG"])
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertFalse(self.output.exists())
+        self.assertIn("至少", proc.stderr)
+        self.assertNotIn("TAG", proc.stdout)
         self.assert_no_secrets(proc.stdout, proc.stderr)
 
-    def test_only_007vpn_subscription(self):
-        self.write_data({"007vpn-sub-url": FAKE_007_URL})
+    def test_only_vpn07_subscription(self):
+        self.write_data({"vpn07-sub-url": FAKE_VPN07_URL})
         proc = self.run_render(self.output)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         parsed = yaml.safe_load(self.output.read_text(encoding="utf-8"))
         self.assertEqual(parsed["category"], "节点订阅")
-        self.assertEqual(list(parsed["proxy-providers"]), ["007VPN"])
-        self.assertEqual(parsed["proxy-providers"]["007VPN"]["url"], FAKE_007_URL)
-        self.assert_health_disabled(parsed["proxy-providers"]["007VPN"])
+        self.assertEqual(list(parsed["proxy-providers"]), ["VPN07"])
+        self.assertEqual(parsed["proxy-providers"]["VPN07"]["url"], FAKE_VPN07_URL)
+        self.assertEqual(
+            parsed["proxy-providers"]["VPN07"]["icon"], EXPECTED_ICONS["VPN07"]
+        )
+        self.assert_health_disabled(parsed["proxy-providers"]["VPN07"])
+        self.assert_no_secrets(proc.stdout, proc.stderr)
+
+    def test_legacy_007vpn_key_is_not_used(self):
+        self.write_data({LEGACY_VPN007_KEY: FAKE_007_URL})
+        proc = self.run_render(self.output)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertFalse(self.output.exists())
+        self.assertIn("vpn07-sub-url", proc.stderr)
+        self.assert_no_secrets(proc.stdout, proc.stderr)
+
+    def test_disabled_subscriptions_are_not_read(self):
+        self.write_data(self.full_data())
+        proc = self.run_render(self.output)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        requested = self.rbw_log.read_text(encoding="utf-8").splitlines()
+        self.assertIn("byg-sub-url", requested)
+        self.assertIn("vpn07-sub-url", requested)
+        self.assertNotIn(DISABLED_TAG_KEY, requested)
+        self.assertNotIn(LEGACY_VPN007_KEY, requested)
+        raw = self.output.read_text(encoding="utf-8")
+        self.assertNotIn("TAG", raw)
+        self.assertNotIn(FAKE_TAG_URL, raw)
+        self.assertNotIn("007VPN", raw)
+        self.assertNotIn(FAKE_007_URL, raw)
         self.assert_no_secrets(proc.stdout, proc.stderr)
 
     def test_multiple_subscription_combinations_keep_order(self):
-        cases = (
-            (("byg-sub-url", FAKE_BYG_URL), ("007vpn-sub-url", FAKE_007_URL)),
-            (("tag-sub-url", FAKE_TAG_URL), ("007vpn-sub-url", FAKE_007_URL)),
-            (("byg-sub-url", FAKE_BYG_URL), ("tag-sub-url", FAKE_TAG_URL)),
+        self.write_data(
+            {
+                "byg-sub-url": FAKE_BYG_URL,
+                "vpn07-sub-url": FAKE_VPN07_URL,
+                DISABLED_TAG_KEY: FAKE_TAG_URL,
+            }
         )
-        expected = (
-            ["BYG", "007VPN"],
-            ["TAG", "007VPN"],
-            ["BYG", "TAG"],
-        )
-        for pair, names in zip(cases, expected):
-            with self.subTest(names=names):
-                if self.output.exists():
-                    self.output.unlink()
-                self.write_data(dict(pair))
-                proc = self.run_render(self.output)
-                self.assertEqual(proc.returncode, 0, proc.stderr)
-                parsed = yaml.safe_load(self.output.read_text(encoding="utf-8"))
-                self.assertEqual(list(parsed["proxy-providers"]), names)
-                for name in names:
-                    self.assert_health_disabled(parsed["proxy-providers"][name])
-                self.assert_no_secrets(proc.stdout, proc.stderr)
+        proc = self.run_render(self.output)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        raw = self.output.read_text(encoding="utf-8")
+        parsed = yaml.safe_load(raw)
+        self.assertEqual(list(parsed["proxy-providers"]), ["BYG", "VPN07"])
+        self.assertNotIn("TAG", raw)
+        for name in ("BYG", "VPN07"):
+            self.assert_health_disabled(parsed["proxy-providers"][name])
+        self.assert_no_secrets(proc.stdout, proc.stderr)
 
     def test_all_subscriptions_missing(self):
         self.write_data(
@@ -290,7 +320,7 @@ class RenderStashPrivateTest(unittest.TestCase):
         special_url = 'https://special.invalid/sub?a=1&b="quoted"#frag\\tail'
         data = self.full_data()
         data["byg-sub-url"] = special_url
-        data["007vpn-sub-url"] = 'https://x.invalid/&y="z"\\#'
+        data["vpn07-sub-url"] = 'https://x.invalid/&y="z"\\#'
         self.write_data(data)
         proc = self.run_render(self.output)
         self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -299,7 +329,7 @@ class RenderStashPrivateTest(unittest.TestCase):
             parsed["proxy-providers"]["BYG"]["url"], special_url
         )
         self.assertEqual(
-            parsed["proxy-providers"]["007VPN"]["url"],
+            parsed["proxy-providers"]["VPN07"]["url"],
             'https://x.invalid/&y="z"\\#',
         )
         self.assertNotIn(special_url, proc.stdout)
@@ -344,9 +374,10 @@ class RenderStashPrivateTest(unittest.TestCase):
                 parsed = yaml.safe_load(self.output.read_text(encoding="utf-8"))
                 self.assertEqual(
                     set(parsed["proxy-providers"]),
-                    {"BYG", "TAG", "007VPN"}
+                    {"BYG", "VPN07"}
                     - {name for name, key in SUB_KEYS.items() if key == missing_key},
                 )
+                self.assertNotIn("TAG", self.output.read_text(encoding="utf-8"))
                 self.assert_no_secrets(proc.stdout, proc.stderr)
 
     def test_empty_or_whitespace_subscription_omitted(self):
@@ -365,7 +396,7 @@ class RenderStashPrivateTest(unittest.TestCase):
                     )
                     self.assertEqual(
                         set(parsed["proxy-providers"]),
-                        {"BYG", "TAG", "007VPN"}
+                        {"BYG", "VPN07"}
                         - {
                             name
                             for name, key in SUB_KEYS.items()
@@ -387,7 +418,7 @@ class RenderStashPrivateTest(unittest.TestCase):
         raw = self.output.read_text(encoding="utf-8")
         parsed = yaml.safe_load(raw)
         self.assertNotIn("proxies", parsed)
-        self.assertNotIn("007VPN", raw)
+        self.assertNotIn("VPN07", raw)
         self.assertIn("mihomo-vless-public-key", proc.stderr)
         self.assertIn("mihomo-vless-short-id", proc.stderr)
         self.assert_no_secrets(proc.stdout, proc.stderr)
@@ -404,7 +435,7 @@ class RenderStashPrivateTest(unittest.TestCase):
                 self.write_data(self.full_data())
                 env = dict(os.environ)
                 env["MOCK_RBW_DATA"] = str(self.data_file)
-                env["MOCK_RBW_ERROR_KEY"] = "tag-sub-url"
+                env["MOCK_RBW_ERROR_KEY"] = "vpn07-sub-url"
                 env["MOCK_RBW_ERROR_MSG"] = message
                 args = [
                     sys.executable,
