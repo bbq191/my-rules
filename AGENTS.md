@@ -17,3 +17,8 @@ iOS 代理配置仓库：QuantumultX（`quantumultx/qx.conf`）与 Stash（`stas
 - 本仓库只由 my-rules bot 提交；改了 dotfiles 的 mihomo 模板后通知它同步。
 - 提交信息用中文，带 `feat:` / `fix:` / `chore(scope):` / `docs:` 前缀，正文写原因；只有明确要求时才 commit / push。
 - 项目上下文在 vault 的 `Projects/my-rules/context.md`。
+## 提交与痕迹
+- 提交身份：git 作者和提交者只能是 `bbq191`（或已关联邮箱的 `afu`），不用任何智能体身份。
+- 不留下 AI 辅助痕迹：不写 Co-authored-by，不在代码、注释、文档、提交说明中出现代码助手或工具名。
+- 不读取、不引用 `账号隐私/` 与 `私人记录/`。
+- 唯一门禁入口仍是 `scripts/check_sync.py`（只读），退出码 0 才算同步。
