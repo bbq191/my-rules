@@ -40,6 +40,7 @@ HEALTH_CHECK = {
     "VPN07": f"{{enable: false, url: {HEALTH_CHECK_URL}, interval: 1800}}",
 }
 VLESS_NAME = "美国自用 专线 1"
+DEFAULT_STASH_CONFIG = REPO_ROOT / "stash" / "my.yml"
 
 # rbw 明确表示条目不存在时的 stderr 片段（小写匹配）
 MISSING_MARKERS = (
@@ -134,7 +135,105 @@ def render_provider(name, url):
     return "\n".join(lines)
 
 
-def render_override(values):
+
+def split_flow_list(value):
+    """拆分流式 YAML 列表，保留各项原文。"""
+    items = []
+    buf = []
+    quote = None
+    for ch in value:
+        if quote:
+            buf.append(ch)
+            if ch == quote:
+                quote = None
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+            buf.append(ch)
+            continue
+        if ch == ",":
+            item = "".join(buf).strip()
+            if item:
+                items.append(item)
+            buf = []
+            continue
+        buf.append(ch)
+    item = "".join(buf).strip()
+    if item:
+        items.append(item)
+    return items
+
+
+def extract_proxy_groups(path):
+    """按原文截取 stash 配置的 proxy-groups 段，保留注释、缩进和单引号正则。"""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError as exc:
+        raise RenderError(f"无法读取 Stash 配置：{path}") from exc
+    lines = text.splitlines()
+    start = None
+    for i, line in enumerate(lines):
+        if line.startswith("proxy-groups:"):
+            start = i
+            break
+    if start is None:
+        raise RenderError(f"Stash 配置缺少 proxy-groups：{path}")
+    end = len(lines)
+    for j in range(start + 1, len(lines)):
+        line = lines[j]
+        if not line.strip():
+            continue
+        if not line[0].isspace():
+            end = j
+            break
+    block = lines[start:end]
+    while block and not block[-1].strip():
+        block.pop()
+    if not block:
+        raise RenderError(f"Stash 配置的 proxy-groups 为空：{path}")
+    return block
+
+
+def prepend_ai_proxy(block, proxy_name):
+    """把自用节点放到 AI 组 proxies 首位；已存在则先去掉再放到首位。"""
+    ai_at = None
+    for i, line in enumerate(block):
+        if line.strip() == "- name: AI":
+            ai_at = i
+            break
+    if ai_at is None:
+        raise RenderError("Stash 配置的 proxy-groups 中找不到 AI 策略组")
+    proxies_at = None
+    for j in range(ai_at + 1, len(block)):
+        stripped = block[j].strip()
+        if stripped.startswith("- name:"):
+            break
+        if stripped.startswith("proxies:"):
+            proxies_at = j
+            break
+    if proxies_at is None:
+        raise RenderError("AI 策略组缺少 proxies")
+    line = block[proxies_at]
+    indent = line[: len(line) - len(line.lstrip(" "))]
+    stripped = line.strip()
+    if not (stripped.startswith("proxies: [") and stripped.endswith("]")):
+        raise RenderError("AI 策略组的 proxies 不是流式列表，拒绝改写")
+    inner = stripped[len("proxies: [") : -1]
+    items = split_flow_list(inner)
+    items = [item for item in items if item != proxy_name]
+    items.insert(0, proxy_name)
+    block = list(block)
+    block[proxies_at] = f"{indent}proxies: [{', '.join(items)}]"
+    return block
+
+
+def render_proxy_groups(stash_path):
+    block = prepend_ai_proxy(extract_proxy_groups(stash_path), VLESS_NAME)
+    block[0] = "proxy-groups: #!replace"
+    return block
+
+
+def render_override(values, stash_config=None):
     lines = [
         "#!name=私有节点与订阅",
         "#!desc=由本地 rbw 渲染生成，含私有订阅与可选自用节点，切勿提交到公开仓库",
@@ -175,6 +274,9 @@ def render_override(values):
             ]
         )
         rendered.append(VLESS_NAME)
+        groups = render_proxy_groups(stash_config or DEFAULT_STASH_CONFIG)
+        lines.append("")
+        lines.extend(groups)
 
     return "\n".join(lines) + "\n", rendered, missing_vless
 
@@ -215,6 +317,11 @@ def build_parser():
         help="输出路径（默认 ~/Downloads/stash-private-nodes.stoverride）",
     )
     parser.add_argument(
+        "--stash-config",
+        default=None,
+        help="公开 Stash 配置路径（默认仓库内 stash/my.yml），仅在写入自用节点时读取 proxy-groups",
+    )
+    parser.add_argument(
         "--rbw-bin",
         default=None,
         help="rbw 可执行文件（默认取环境变量 RBW_BIN，否则 rbw）",
@@ -244,7 +351,8 @@ def main(argv=None):
                 "缺少可用订阅条目，至少需要以下之一（不存在或为空）："
                 + "、".join(SUBSCRIPTION_KEYS)
             )
-        content, rendered, missing_vless = render_override(values)
+        stash_config = Path(args.stash_config).expanduser() if args.stash_config else DEFAULT_STASH_CONFIG
+        content, rendered, missing_vless = render_override(values, stash_config)
         atomic_write(output, content)
     except RenderError as exc:
         print(f"错误：{exc}", file=sys.stderr)

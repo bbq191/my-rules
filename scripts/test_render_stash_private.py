@@ -487,5 +487,100 @@ class RenderStashPrivateTest(unittest.TestCase):
         self.assert_no_secrets(proc.stdout, proc.stderr)
 
 
+
+    def groups_by_name(self, parsed):
+        return {group["name"]: group for group in parsed["proxy-groups"]}
+
+    def test_vless_writes_ai_first_and_replaces_proxy_groups(self):
+        self.write_data(self.full_data())
+        proc = self.run_render(self.output)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        raw = self.output.read_text(encoding="utf-8")
+        self.assertIn("proxy-groups: #!replace", raw)
+        self.assertIn("filter: '(", raw)
+        parsed = yaml.safe_load(raw)
+        groups = self.groups_by_name(parsed)
+        self.assertEqual(
+            groups["AI"]["proxies"],
+            ["美国自用 专线 1", "美国", "日本", "新加坡"],
+        )
+        self.assertEqual(groups["AI"]["proxies"].count("美国自用 专线 1"), 1)
+        public = yaml.safe_load((REPO_ROOT / "stash" / "my.yml").read_text(encoding="utf-8"))
+        public_names = [group["name"] for group in public["proxy-groups"]]
+        self.assertEqual([group["name"] for group in parsed["proxy-groups"]], public_names)
+        for group in public["proxy-groups"]:
+            if group["name"] == "AI":
+                continue
+            self.assertEqual(groups[group["name"]], group)
+        for name in ("香港", "台湾", "日本", "美国", "新加坡", "其它地区"):
+            self.assertTrue(groups[name]["include-all-providers"])
+            self.assertNotIn("include-all", groups[name])
+        self.assertNotIn("美国自用 专线 1", (REPO_ROOT / "stash" / "my.yml").read_text(encoding="utf-8"))
+        self.assert_no_secrets(proc.stdout, proc.stderr)
+
+    def test_missing_vless_does_not_write_proxy_groups(self):
+        self.write_data({"byg-sub-url": FAKE_BYG_URL})
+        proc = self.run_render(self.output)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        raw = self.output.read_text(encoding="utf-8")
+        parsed = yaml.safe_load(raw)
+        self.assertNotIn("proxy-groups", parsed)
+        self.assertNotIn("proxy-groups:", raw)
+        self.assertNotIn("美国自用 专线 1", raw)
+
+    def test_partial_vless_does_not_write_proxy_groups(self):
+        self.write_data(
+            {
+                "byg-sub-url": FAKE_BYG_URL,
+                "mihomo-vless-server": FAKE_SERVER,
+                "mihomo-vless-uuid": FAKE_UUID,
+            }
+        )
+        proc = self.run_render(self.output)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        raw = self.output.read_text(encoding="utf-8")
+        parsed = yaml.safe_load(raw)
+        self.assertNotIn("proxy-groups", parsed)
+        self.assertNotIn("proxies", parsed)
+
+    def test_stash_config_option_and_duplicate_ai_proxy(self):
+        fixture = self.tmp_path / "custom-my.yml"
+        fixture.write_text(
+            "\n".join(
+                [
+                    "proxy-groups:",
+                    "  - name: AI",
+                    "    type: select",
+                    "    proxies: [美国, 美国自用 专线 1, 日本, 新加坡]",
+                    "  - name: 美国",
+                    "    type: select",
+                    "    include-all-providers: true",
+                    "    filter: '(?i)美国'",
+                    "",
+                    "rules:",
+                    "  - MATCH,AI",
+                    "",
+                ]
+            ),
+            encoding="utf-8",
+        )
+        self.write_data(self.full_data())
+        proc = self.run_render(
+            self.output, extra_args=["--stash-config", str(fixture)]
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        raw = self.output.read_text(encoding="utf-8")
+        self.assertIn("proxy-groups: #!replace", raw)
+        self.assertIn("filter: '(?i)美国'", raw)
+        self.assertNotIn("MATCH,AI", raw)
+        parsed = yaml.safe_load(raw)
+        groups = self.groups_by_name(parsed)
+        self.assertEqual(
+            groups["AI"]["proxies"],
+            ["美国自用 专线 1", "美国", "日本", "新加坡"],
+        )
+        self.assertEqual(list(groups), ["AI", "美国"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -25,11 +25,10 @@ DEFAULT_MIHOMO = os.path.expanduser("~/Projects/dotfiles/system/etc/mihomo/confi
 # 桌面端专属、不期望同步到 Stash 的规则（前缀匹配）
 MIHOMO_ONLY_RULES = (
     "RULE-SET,hotspot_direct",
-    "RULE-SET,usb_direct",
     "PROCESS-NAME,",
-    "IP-CIDR,",  # 工作内网 IP，不写进公开仓库
-    "DOMAIN-SUFFIX,lanxin.cn",
-    "DOMAIN-SUFFIX,qianxin.com",
+    # 桌面模板里生效的 IP-CIDR 是桌面专属直连，地址不写进公开仓库，
+    # 因此仍按 IP-CIDR 前缀跳过，避免把该地址抄进本脚本。
+    "IP-CIDR,",
 )
 # Stash 专属（对齐 QX）：全局丢弃 UDP 443 让 QUIC 回落 TCP，便于 MitM 去广告重写生效；
 # 桌面 mihomo 不做 MitM 不需要。
@@ -45,9 +44,9 @@ STASH_ONLY_RULES = (
 STASH_ONLY_PROVIDERS = {"blockhttpdns_classical"}
 # QX 没有的 Stash 策略组（QX 广告直接 reject，没有「其它地区」）
 STASH_ONLY_GROUPS = {"其它地区", "Advertising"}
-# 桌面 mihomo 专属、不期望同步到 Stash 的策略组（两侧都不报「仅某某有」）。
-# 个人救急仅桌面 mihomo + 本机 rbw 渲染，公开仓库不同步。
-MIHOMO_ONLY_GROUPS = {"个人救急"}
+# 桌面 mihomo 的 AI 组首位是自用节点。该节点由 render_stash_private.py
+# 写入私有覆写的 proxy-groups，不进公开 stash/my.yml，比较 AI.proxies 时忽略这一项。
+MIHOMO_ONLY_AI_PROXY = "美国自用 专线 1"
 QX_TYPES = {"static": "select", "url-latency-benchmark": "url-test"}
 
 
@@ -98,9 +97,6 @@ def main():
     # 1. 策略组
     mg, sg = groups(m), groups(s)
     for name in sorted(set(mg) | set(sg)):
-        if name in MIHOMO_ONLY_GROUPS and name not in sg:
-            # 仅桌面有：合规，跳过。若误入 Stash 公开配置则继续往下比对并报错。
-            continue
         if name not in mg:
             diffs.append(f"[策略组] 仅 Stash 有：{name}")
             continue
@@ -108,8 +104,15 @@ def main():
             diffs.append(f"[策略组] 仅 mihomo 有：{name}")
             continue
         a, b = mg[name], sg[name]
-        for key in ("type", "proxies", "filter", "include-all", "exclude-type", "interval", "tolerance", "lazy", "icon"):
-            if a.get(key) != b.get(key):
+        for key in ("type", "proxies", "filter", "include-all", "include-all-providers", "include-all-proxies", "exclude-type", "interval", "tolerance", "lazy", "icon"):
+            av, bv = a.get(key), b.get(key)
+            if key == "proxies" and name == "AI":
+                if isinstance(bv, list) and MIHOMO_ONLY_AI_PROXY in bv:
+                    diffs.append("[策略组] 公开 Stash 的 AI.proxies 含自用节点，不应写入 stash/my.yml")
+                    continue
+                if isinstance(av, list) and av[:1] == [MIHOMO_ONLY_AI_PROXY]:
+                    av = av[1:]
+            if av != bv:
                 diffs.append(f"[策略组] {name}.{key} 不一致\n    mihomo: {a.get(key)}\n    stash : {b.get(key)}")
 
     # 2. 规则顺序（剔除各自专属规则后逐条比较）
@@ -123,7 +126,7 @@ def main():
     # 3. 规则集 URL
     mp, sp = m.get("rule-providers", {}), s.get("rule-providers", {})
     for name in sorted(set(mp) | set(sp)):
-        if name in ("hotspot_direct", "usb_direct"):
+        if name == "hotspot_direct":
             continue
         if name in STASH_ONLY_PROVIDERS and name not in mp:
             # 仅 Stash 有：合规，跳过。若误入 mihomo 则继续往下比对并报错。
