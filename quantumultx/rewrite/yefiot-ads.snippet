@@ -1,0 +1,10 @@
+; 门禁小程序去广告（实验）。可选，不要写入 qx.conf。
+; 作为重写资源导入时，hostname 并入已有 MitM，不要覆盖 [mitm] 里现有的 hostname。
+; 只增加 xy.yefiot.com，只匹配 /yefiot/v1/getWeChatUserInfo2，
+; 不碰 opendoor、getDoorList、getUserRoomList、mqttpost、openSQL 等门禁业务路径。
+; 需自行信任 MitM 证书。空响应体不会进入 body 类重写。可选实验片段，未实机验证完前异常可直接关闭回退。
+; 若当前版本不执行资源里的远程脚本：规则放进 [rewrite_local]，主机名追加到现有 hostname 末尾，
+; 脚本存到 Quantumult X 的 Scripts 目录，并把下面的脚本路径改成 yefiot-ads.js。
+
+hostname = xy.yefiot.com
+^https:\/\/xy\.yefiot\.com(?::\d+)?\/+yefiot\/v1\/getWeChatUserInfo2(?:\/|[?#]|$) url script-response-body https://raw.githubusercontent.com/bbq191/my-rules/main/script/yefiot-ads.js

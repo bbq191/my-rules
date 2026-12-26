@@ -1,0 +1,29 @@
+#!name=门禁小程序去广告（实验）
+#!desc=只处理 xy.yefiot.com/yefiot/v1/getWeChatUserInfo2。可选实验覆写，不写入主配置。
+#!author=bbq191
+
+name: yefiot-ads
+desc: |-
+  只处理 getWeChatUserInfo2 响应 data 数组元素中的 6 个广告字段：
+  user_ad_show、ad_show、ad_type、ad_prod 改为关闭态，
+  user_ad_end、user_vip_ad 已过期的改为 2099-12-31 23:59:59。
+  保留登录态、身份和门禁业务字段，不拦截 opendoor 等门禁业务路径。
+  http.mitm 按数组合并，不会换掉已有主机名。
+  可选实验覆写，不写入主配置。需自行安装并信任 MitM 证书；
+  未实机验证完前若异常可直接关闭回退。
+category: 去广告
+http:
+  mitm:
+    - "xy.yefiot.com"
+  script:
+    - match: '^https:\/\/xy\.yefiot\.com(?::\d+)?\/+yefiot\/v1\/getWeChatUserInfo2(?:\/|[?#]|$)'
+      name: yefiot-ads
+      type: response
+      require-body: true
+      binary-mode: false
+      timeout: 10
+      max-size: 1048576
+script-providers:
+  yefiot-ads:
+    url: "https://raw.githubusercontent.com/bbq191/my-rules/main/script/yefiot-ads.js"
+    interval: 86400

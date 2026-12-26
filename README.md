@@ -15,6 +15,7 @@ my-rules/
 │       ├── reddit-ads.snippet # 可选：Reddit 去广告片段，不写入 qx.conf
 │       ├── wechat-mp-ads.snippet # 可选：公众号文章广告，不写入 qx.conf
 │       ├── jd-splash-ads.snippet # 可选：京东开屏，不写入 qx.conf
+│       ├── yefiot-ads.snippet # 可选：门禁小程序广告字段（实验），不写入 qx.conf
 │       └── twitch-ads.snippet # 可选：Twitch 路线 B MitM 实验脚本，不写入 qx.conf
 ├── stash/
 │   ├── my.yml                  # Stash 主配置
@@ -23,12 +24,14 @@ my-rules/
 │       ├── reddit-ads.stoverride # 去广告（可选）：Reddit 去广告覆写，不写入 my.yml
 │       ├── wechat-mp-ads.stoverride # 去广告（可选）：公众号文章广告，不写入 my.yml
 │       ├── jd-splash-ads.stoverride # 去广告（可选）：京东开屏，不写入 my.yml
+│       ├── yefiot-ads.stoverride # 去广告（可选）：门禁小程序广告字段（实验），不写入 my.yml
 │       ├── twitch-noad-route.stoverride # 去广告（可选）：Twitch 路线 A，不写入 my.yml
 │       └── twitch-ads.stoverride # 去广告（可选）：Twitch 路线 B，不写入 my.yml
 ├── script/
 │   ├── reddit-ads.js           # QX / Stash 共用的 Reddit 响应脚本
 │   ├── wechat-mp-ads.js        # QX / Stash 共用的公众号 getappmsgad 脚本
 │   ├── jd-splash-ads.js        # QX / Stash 共用的京东开屏脚本
+│   ├── yefiot-ads.js           # QX / Stash 共用的门禁小程序广告字段脚本
 │   └── twitch-ads.js           # QX / Stash 共用的 Twitch 实验脚本
 └── scripts/
     ├── check_sync.py           # 对比 mihomo 模板与 Stash 配置的差异
@@ -37,6 +40,7 @@ my-rules/
     ├── test_reddit_ads.js      # Reddit 脚本的离线测试
     ├── test_wechat_mp_ads.js   # 公众号脚本的离线测试
     ├── test_jd_splash_ads.js   # 京东开屏脚本的离线测试
+    ├── test_yefiot_ads.js      # 门禁小程序脚本与配置的离线测试
     └── test_twitch_ads.js      # Twitch 脚本与配置的离线测试
 ```
 
@@ -68,7 +72,7 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/
    - 不要从 iPhone「文件」App 直接分享给 Stash，否则会被当作一条新配置文件导入；改为在 Stash「覆写 → + → 从 URL 安装」，可在本机 `~/Downloads` 临时运行 `python3 -m http.server 8000` 提供文件（装完即关），或选「新建本地覆写」粘贴全文。导入后启用该覆写。首次导入远程 `stash/my.yml` 时，覆写生效前会提示 `YOUR_SUBSCRIPTION_URL_*` 占位符拉取失败，属正常现象。
    - 备选：仍可手改 `proxy-providers` 下 `Provider1` / `Provider2` 的 `YOUR_SUBSCRIPTION_URL_1` / `YOUR_SUBSCRIPTION_URL_2` 占位；只有一个机场时删掉 `Provider2` 整段。
 3. 「覆写」中添加 `stash/override/biliintl.stoverride`，并在「HTTP 引擎」中安装 MitM 证书。
-   - 覆写分类：各 `.stoverride` 用顶层 `category:` 字段作为 Stash 覆写的分类展示信息（仅用于展示，不参与配置合并）。映射为：去广告（`jd-splash-ads`、`reddit-ads`、`wechat-mp-ads`、`twitch-ads`、`twitch-noad-route`）、功能增强（`biliintl`）、节点订阅（`render_stash_private.py` 生成的私有覆写 `private-nodes`）。
+   - 覆写分类：各 `.stoverride` 用顶层 `category:` 字段作为 Stash 覆写的分类展示信息（仅用于展示，不参与配置合并）。映射为：去广告（`jd-splash-ads`、`reddit-ads`、`wechat-mp-ads`、`yefiot-ads`、`twitch-ads`、`twitch-noad-route`）、功能增强（`biliintl`）、节点订阅（`render_stash_private.py` 生成的私有覆写 `private-nodes`）。
 4. 去广告覆写：先安装 [Script-Hub](https://github.com/Script-Hub-Org/Script-Hub) 的 `script-hub.stash.stoverride`，再在 `http://script.hub` 把 [R-Store](https://github.com/zirawell/R-Store) 的全量 Surge 模块 `Rule/Surge/Adblock/All/allAdBlock.sgmodule`（约 375 KB）转换为 Stash 覆写并安装。该全量模块替代原先的 Sparkle B 站、Maasea YouTube、R-Store 单微信三个模块，**不要与这些单 App 模块混装**。375 KB 全量模块在 iOS 代理扩展上存在内存上限与 MitM 解密面偏大的风险，若出现断流或其它异常，可停用全量模块并退回单 App 模块（备查：[kokoryh/Sparkle](https://github.com/kokoryh/Sparkle) `release/surge/module/bilibili.sgmodule`、[Maasea/sgmodule](https://github.com/Maasea/sgmodule) `YouTube.Enhance.sgmodule`、[R-Store 微信](https://github.com/zirawell/R-Store) `Rule/Surge/Adblock/App/W/微信/wechat.sgmodule`；回退时停用全量模块，勿混装）。
 5. 端口、TUN、局域网共享、API 控制等在客户端界面设置，配置文件不声明这些键。
 
@@ -173,6 +177,24 @@ https://raw.githubusercontent.com/bbq191/my-rules/main/script/jd-splash-ads.js
 https://raw.githubusercontent.com/bbq191/my-rules/main/quantumultx/rewrite/jd-splash-ads.snippet
 https://raw.githubusercontent.com/bbq191/my-rules/main/stash/override/jd-splash-ads.stoverride
 ```
+
+## 可选：门禁小程序去广告（实验）
+
+`script/yefiot-ads.js` 供 Quantumult X 与 Stash 共用。主配置不引用它，这是一份可选实验覆写，未在真机上验证完成前可随时关闭回退。
+
+只匹配 `https://xy.yefiot.com/yefiot/v1/getWeChatUserInfo2`（兼容偶发双斜杠、可选端口与末尾 `/`、query / fragment），只处理该路径响应 JSON 里 `data` 数组元素中的 6 个广告字段：`user_ad_show`、`ad_show`、`ad_type`、`ad_prod` 按原类型改为关闭态（非空非 `"0"` 字符串改为 `"0"`，非 0 有限数字改为 `0`，`true` 改为 `false`），`user_ad_end`、`user_vip_ad` 匹配 `YYYY-MM-DD HH:MM:SS` 且年份早于 2099 时改为 `2099-12-31 23:59:59`。同级字段（登录凭据、身份、房间与门禁业务等）与顶层字段（`code` / `msg` 等）原样保留。没有任何字段实际变化时不重新序列化，直接返回原文字节；非 JSON、残缺 JSON、缺 `data`、`data` 非数组、元素非对象或异常时安全回退。脚本不联网、不写存储。
+
+不拦截 `opendoor`、`getDoorList`、`getUserRoomList`、`mqttpost`、`openSQL` 等门禁业务路径，也不涉及 `report-online.sh.wxgateway.com/SdkReport`、`/mmtls/` 与 `*.wxs.qq.com`。
+
+导入：
+
+```
+https://raw.githubusercontent.com/bbq191/my-rules/main/script/yefiot-ads.js
+https://raw.githubusercontent.com/bbq191/my-rules/main/quantumultx/rewrite/yefiot-ads.snippet
+https://raw.githubusercontent.com/bbq191/my-rules/main/stash/override/yefiot-ads.stoverride
+```
+
+Quantumult X：把 snippet 加到「重写 → 规则资源」。`hostname = xy.yefiot.com` 会并入已有 MitM，不要用它覆盖现有 `hostname`。Stash：添加该覆写。`http.mitm` 没有 `#!replace`，这个主机会插到已有列表前面。启用后会解密发往 `xy.yefiot.com` 的 HTTPS，其中有登录与门禁相关响应；脚本只改上述路径里的广告字段。需使用自己的证书并已信任。出问题直接关闭这条重写资源或覆写并移除该 MitM 主机名即可回退。离线测试不能代替手机实测，也不保证客户端一定按这些字段关闭广告。
 
 ## 策略组
 
@@ -292,3 +314,4 @@ https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/
 - 删过广告的 Reddit 响应会重新 `JSON.stringify`。无删除时保留原文字节。超过 `Number.MAX_SAFE_INTEGER` 的数字若和广告出现在同一份被改写的响应里，可能损失精度。
 - 微信公众号脚本只匹配 `mp.weixin.qq.com/mp/getappmsgad`，见上文。没有实网样本，未在手机上验证。
 - 京东只处理 URL 查询里 `functionId=start` 或 `startup` 的开屏 JSON。15.9.50 起把 functionId 放进 POST 正文的协议未覆盖。京东小游戏未实现。Twitch 直播广告仅提供上文两条实验路线，限制见该节。
+- 门禁小程序去广告只改写 `xy.yefiot.com/yefiot/v1/getWeChatUserInfo2` 响应 `data` 数组元素中的 6 个广告字段，未在真机验证是否足以去掉广告。有字段改动时会重新 `JSON.stringify`，同一响应里超过 `Number.MAX_SAFE_INTEGER` 的数字可能损失精度；无改动时保留原文字节。
