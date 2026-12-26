@@ -12,7 +12,7 @@ const scriptPath = path.join(root, "script", "yefiot-ads.js");
 const snippetPath = path.join(root, "quantumultx", "rewrite", "yefiot-ads.snippet");
 const overridePath = path.join(root, "stash", "override", "yefiot-ads.stoverride");
 const code = fs.readFileSync(scriptPath, "utf8");
-const URL_RE = "^https:\\/\\/xy\\.yefiot\\.com(?::\\d+)?\\/+yefiot\\/v1\\/getWeChatUserInfo2(?:\\/|[?#]|$)";
+const URL_RE = "^https:\\/\\/xy\\.yefiot\\.com(?::\\d+)?\\/+yefiot\\/v1\\/getWeChatUserInfo2\\/?(?:[?#]|$)";
 let passed = 0;
 
 function run(kind, body, extra) {
@@ -294,6 +294,30 @@ same("已关闭且已远期的格式化原文不重序列化", closedFormatted);
 same("data 为空数组时字节不变", "{\n  \"code\": 0,\n  \"data\": []\n}");
 same("无目标字段时字节不变", JSON.stringify({ code: 0, data: [{ token: "fake-token" }] }));
 
+same("同级业务数字超出安全整数时整份回退", '{"data":[{"ad_show":1,"room_id":9007199254740993}]}');
+same("顶层数字超出安全整数时整份回退", '{"code":9007199254740993,"data":[{"ad_show":1}]}');
+same("其他数组元素数字超出安全整数时整份回退", '{"data":[{"ad_show":1},{"room_id":9007199254740993}]}');
+same("嵌套业务字段数字超出安全整数时整份回退", '{"data":[{"ad_show":1,"meta":{"room_id":9007199254740993}}]}');
+same("顶层嵌套数字超出安全整数时整份回退", '{"meta":{"id":9007199254740993},"data":[{"user_ad_show":"1"}]}');
+same("非有限数字 1e400 时整份回退", '{"data":[{"ad_show":1,"extra":1e400}]}');
+same("下溢数字 1e-400 时整份回退", '{"data":[{"ad_show":1,"extra":1e-400}]}');
+same("负零数字时整份回退", '{"data":[{"ad_show":1,"extra":-0}]}');
+same("非规范数字写法时整份回退", '{"data":[{"ad_show":1,"extra":1.0}]}');
+
+check("字符串里的长数字不影响改写", function () {
+  const raw = '{"data":[{"ad_show":1,"note":"9007199254740993"}]}';
+  assert.deepStrictEqual(JSON.parse(both(raw)), {
+    data: [{ ad_show: 0, note: "9007199254740993" }]
+  });
+});
+
+check("安全数字与其他类型在改写时保持不变", function () {
+  const raw = '{"data":[{"ad_show":"1","room_id":42,"ratio":1.5,"enabled":true,"name":"fake"}]}';
+  assert.deepStrictEqual(JSON.parse(both(raw)), {
+    data: [{ ad_show: "0", room_id: 42, ratio: 1.5, enabled: true, name: "fake" }]
+  });
+});
+
 same("缺 data 时原样放行", JSON.stringify({ code: 0, msg: "ok" }));
 same("data 非数组时原样放行", "{\"data\":{\"user_ad_show\":\"1\"}}");
 same("未知结构时原样放行", JSON.stringify({ foo: [1], ad: "sponsored text" }));
@@ -392,6 +416,9 @@ check("片段与覆写只匹配 getWeChatUserInfo2", function () {
     "https://xy.yefiot.com/yefiot/v1/openSQL/",
     "https://xy.yefiot.com/yefiot/v1/getWeChatUserInfo/",
     "https://xy.yefiot.com/yefiot/v1/getWeChatUserInfo2extra",
+    "https://xy.yefiot.com/yefiot/v1/getWeChatUserInfo2/child",
+    "https://xy.yefiot.com/yefiot/v1/getWeChatUserInfo2/child?x=1",
+    "https://xy.yefiot.com/yefiot/v1/getWeChatUserInfo2//",
     "http://xy.yefiot.com/yefiot/v1/getWeChatUserInfo2/",
     "https://sub.xy.yefiot.com/yefiot/v1/getWeChatUserInfo2/",
     "https://xy.yefiot.com.evil/yefiot/v1/getWeChatUserInfo2/",

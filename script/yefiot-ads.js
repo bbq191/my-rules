@@ -6,7 +6,7 @@
  * 开关与类型字段 user_ad_show、ad_show、ad_type、ad_prod 仅按原类型改为关闭态；
  * 到期时间字段 user_ad_end、user_vip_ad 仅把早于 2099 年的标准时间字符串改为远期时间。
  * 其他同级字段（登录凭据、身份、门禁业务）与顶层字段不改。
- * 无变更时返回原文字节；非 JSON、残缺 JSON、未知结构或异常时安全回退。
+ * 无变更时返回原文字节；非 JSON、残缺 JSON、未知结构、无法无损回写的数字或异常时安全回退。
  * 不发请求，不写存储。未在真机验证。
  */
 (function () {
@@ -32,39 +32,82 @@
     return out;
   }
 
+  function rewriteFlag(value) {
+    if (typeof value === "string" && value !== "" && value !== "0") return { changed: true, value: "0" };
+    if (typeof value === "number" && isFinite(value) && value !== 0) return { changed: true, value: 0 };
+    if (value === true) return { changed: true, value: false };
+    return { changed: false, value: value };
+  }
+
+  function rewriteTime(value) {
+    var match;
+    if (typeof value !== "string") return { changed: false, value: value };
+    match = DATETIME_RE.exec(value);
+    if (!match) return { changed: false, value: value };
+    if (parseInt(match[1], 10) >= 2099) return { changed: false, value: value };
+    return { changed: true, value: FAR_FUTURE };
+  }
+
+  function rawHasUnsafeNumber(raw) {
+    var i = 0;
+    var len = raw.length;
+    var ch, start, token, value;
+    var inString = false;
+    var escaped = false;
+    while (i < len) {
+      ch = raw.charAt(i);
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === "\"") inString = false;
+        i += 1;
+        continue;
+      }
+      if (ch === "\"") {
+        inString = true;
+        i += 1;
+        continue;
+      }
+      if (ch === "-" || (ch >= "0" && ch <= "9")) {
+        start = i;
+        i += 1;
+        while (i < len) {
+          ch = raw.charAt(i);
+          if ((ch >= "0" && ch <= "9") || ch === "." || ch === "e" || ch === "E" || ch === "+" || ch === "-") i += 1;
+          else break;
+        }
+        token = raw.slice(start, i);
+        value = Number(token);
+        if (JSON.stringify(value) !== token) return true;
+        continue;
+      }
+      i += 1;
+    }
+    return false;
+  }
+
   function rewriteItem(item) {
     var changed = false;
     var out = null;
-    var keys, i, key, value, match, next;
+    var keys, i, key, result;
     if (!isPlainObject(item)) return { changed: false, value: item };
     keys = Object.keys(item);
     for (i = 0; i < FLAG_FIELDS.length; i++) {
       key = FLAG_FIELDS[i];
       if (!hasOwn(item, key)) continue;
-      value = item[key];
-      next = null;
-      if (typeof value === "string") {
-        if (value !== "" && value !== "0") next = "0";
-      } else if (typeof value === "number") {
-        if (isFinite(value) && value !== 0) next = 0;
-      } else if (typeof value === "boolean") {
-        if (value === true) next = false;
-      }
-      if (next === null) continue;
+      result = rewriteFlag(item[key]);
+      if (!result.changed) continue;
       if (out === null) out = copyItem(item);
-      out[key] = next;
+      out[key] = result.value;
       changed = true;
     }
     for (i = 0; i < TIME_FIELDS.length; i++) {
       key = TIME_FIELDS[i];
       if (!hasOwn(item, key)) continue;
-      value = item[key];
-      if (typeof value !== "string") continue;
-      match = DATETIME_RE.exec(value);
-      if (!match) continue;
-      if (parseInt(match[1], 10) >= 2099) continue;
+      result = rewriteTime(item[key]);
+      if (!result.changed) continue;
       if (out === null) out = copyItem(item);
-      out[key] = FAR_FUTURE;
+      out[key] = result.value;
       changed = true;
     }
     return { changed: changed, value: changed ? out : item };
@@ -89,6 +132,7 @@
     }
     if (!changed) return raw;
     try {
+      if (rawHasUnsafeNumber(raw)) return raw;
       out = Object.create(null);
       rootKeys = Object.keys(root);
       for (i = 0; i < rootKeys.length; i++) out[rootKeys[i]] = root[rootKeys[i]];
